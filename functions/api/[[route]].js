@@ -25,7 +25,6 @@ export async function onRequest(context) {
 
   // --- 公开接口 ---
 
-  // 获取站点配置、友链、自有曲库
   if (path === '/public/config' && method === 'GET') {
     const { results: settingsRows } = await env.DB.prepare('SELECT key, value FROM site_settings').all();
     const settings = Object.fromEntries(settingsRows.map((r) => [r.key, r.value]));
@@ -34,7 +33,6 @@ export async function onRequest(context) {
     return json({ settings, links, tracks });
   }
 
-  // 播放 R2 音频流
   if (path.startsWith('/public/audio/') && method === 'GET') {
     const key = decodeURIComponent(path.replace('/public/audio/', ''));
     const object = await env.MUSIC_BUCKET.get(key);
@@ -45,7 +43,7 @@ export async function onRequest(context) {
     return new Response(object.body, { headers });
   }
 
-  // 用户注册（强制校验卡密，无效或已用直接拒绝）
+  // 用户注册（强制校验卡密）
   if (path === '/auth/register' && method === 'POST') {
     const { username, password, code } = await request.json();
     if (!username || !password || !code) {
@@ -69,7 +67,7 @@ export async function onRequest(context) {
     return json({ ok: true, user: { username: username.trim(), is_vip: 1, vip_expire_at: expireDate } });
   }
 
-  // 用户登录（含封禁与到期校验）
+  // 用户登录
   if (path === '/auth/login' && method === 'POST') {
     const { username, password } = await request.json();
     const hash = await sha256(password);
@@ -84,19 +82,27 @@ export async function onRequest(context) {
     });
   }
 
-  // 卡密核销 / 到期续费
+  // 卡密续费（未到期则在原到期时间上累加天数）
   if (path === '/user/redeem' && method === 'POST') {
     const { username, code } = await request.json();
     if (!username || !code) return json({ error: '账号和卡密不能为空' }, 400);
+    const user = await env.DB.prepare('SELECT * FROM users WHERE username = ?').bind(username.trim()).first();
+    if (!user) return json({ error: '账号不存在' }, 404);
+    if (user.is_banned) return json({ error: '该账号已被封禁，无法续费' }, 403);
+
     const keyRow = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code.trim()).first();
     if (!keyRow) return json({ error: '卡密无效或已被使用' }, 400);
 
-    const expireDate = new Date(Date.now() + keyRow.days * 86400000).toISOString();
+    const now = Date.now();
+    const currentExpire = user.vip_expire_at ? new Date(user.vip_expire_at).getTime() : 0;
+    const baseTime = currentExpire > now ? currentExpire : now;
+    const expireDate = new Date(baseTime + keyRow.days * 86400000).toISOString();
+
     await env.DB.batch([
       env.DB.prepare('UPDATE card_keys SET is_used = 1, used_by = ?, used_at = CURRENT_TIMESTAMP WHERE code = ?').bind(username.trim(), code.trim()),
       env.DB.prepare('UPDATE users SET is_vip = 1, vip_expire_at = ? WHERE username = ?').bind(expireDate, username.trim()),
     ]);
-    return json({ ok: true, vip_expire_at: expireDate });
+    return json({ ok: true, vip_expire_at: expireDate, days: keyRow.days });
   }
 
   // --- 管理员鉴权 ---
@@ -155,14 +161,39 @@ export async function onRequest(context) {
     return json({ ok: true, codes });
   }
 
-  // 封禁 / 解封用户
+  // 批量删除选中卡密
+  if (path === '/admin/keys/delete' && method === 'POST') {
+    const { codes } = await request.json();
+    if (!Array.isArray(codes) || codes.length === 0) {
+      return json({ error: '请先选择要删除的卡密' }, 400);
+    }
+    const stmts = codes.map((c) => env.DB.prepare('DELETE FROM card_keys WHERE code = ?').bind(String(c)));
+    await env.DB.batch(stmts);
+    return json({ ok: true, deleted: codes.length });
+  }
+
+  // 全部删除卡密
+  if (path === '/admin/keys/delete-all' && method === 'POST') {
+    await env.DB.prepare('DELETE FROM card_keys').run();
+    return json({ ok: true });
+  }
+
+  // 封禁 / 解封用户（保留记录，无法登录也无法重新注册）
   if (path === '/admin/users/ban' && method === 'POST') {
     const { id, is_banned } = await request.json();
     await env.DB.prepare('UPDATE users SET is_banned = ? WHERE id = ?').bind(is_banned ? 1 : 0, id).run();
     return json({ ok: true });
   }
 
-  // 上传音频到 R2 并写入曲库
+  // 删除用户（彻底移除记录，该账号名可重新注册）
+  if (path === '/admin/users/delete' && method === 'POST') {
+    const { id } = await request.json();
+    if (!id) return json({ error: '缺少用户 ID' }, 400);
+    await env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
+    return json({ ok: true });
+  }
+
+  // 上传音频到 R2
   if (path === '/admin/tracks/upload' && method === 'POST') {
     const form = await request.formData();
     const file = form.get('file');
