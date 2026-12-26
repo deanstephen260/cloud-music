@@ -43,7 +43,6 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: '该账号已被管理员封禁' }), { status: 403, headers });
     }
 
-    if (!user.password_hash.startsWith('pbkdf2
     if (action === 'redeem') {
       if (!code) return new Response(JSON.stringify({ error: '请输入卡密' }), { status: 400, headers });
       const card = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code.trim()).first();
@@ -80,48 +79,6 @@ export async function onRequestPost(context) {
     return new Response(JSON.stringify({ error: '服务器暂时不可用' }), { status: 500, headers });
   }
 }
-)) {
-      await env.DB.prepare('UPDATE users SET password_hash=? WHERE id=? AND password_hash=?')
-        .bind(await passwordRecord(password), user.id, user.password_hash).run();
-    }
-
-    // 3. 兑换卡密
-    if (action === 'redeem') {
-      if (!code) return new Response(JSON.stringify({ error: '请输入卡密' }), { status: 400, headers });
-      const card = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code.trim()).first();
-      if (!card) {
-        return new Response(JSON.stringify({ error: '卡密无效或已被使用' }), { status: 400, headers });
-      }
-
-      const now = Date.now();
-      const currentExpire = user.vip_expire_at ? new Date(user.vip_expire_at).getTime() : 0;
-      const baseTime = currentExpire > now ? currentExpire : now;
-      const newExpire = new Date(baseTime + card.days * 86400000).toISOString();
-
-      await env.DB.batch([
-        env.DB.prepare('UPDATE card_keys SET is_used = 1, used_by = ?, used_at = CURRENT_TIMESTAMP WHERE code = ?')
-          .bind(username, card.code),
-        env.DB.prepare('UPDATE users SET is_vip = 1, vip_expire_at = ? WHERE id = ?')
-          .bind(newExpire, user.id)
-      ]);
-
-      return new Response(JSON.stringify({ ok: true, is_vip: true, vip_expire_at: newExpire }), { headers });
-    }
-
-    // 4. 返回当前会员是否有效
-    const isValidVip = user.is_vip === 1 && user.vip_expire_at && new Date(user.vip_expire_at).getTime() > Date.now();
-    return new Response(JSON.stringify({
-      ok: true,
-      username: user.username,
-      is_vip: isValidVip,
-      vip_expire_at: user.vip_expire_at
-    }), { headers });
-
-  } catch (err) {
-    return new Response(JSON.stringify({ error: '服务器错误: ' + err.message }), { status: 500, headers });
-  }
-}
-
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
 const encode = text => new TextEncoder().encode(text);
 async function passwordRecord(password, salt = crypto.randomUUID()) {
@@ -131,7 +88,7 @@ async function passwordRecord(password, salt = crypto.randomUUID()) {
 }
 async function passwordMatches(password, record) {
   if (record.startsWith('pbkdf2$')) return record === await passwordRecord(password, record.split('$')[1]);
-  return record === password || record === hex(await crypto.subtle.digest('SHA-256', encode(password)));
+  return /^[0-9a-f]{64}$/.test(record) ? record === hex(await crypto.subtle.digest('SHA-256', encode(password))) : record === password;
 }
 
 export async function onRequestGet({ request }) {
