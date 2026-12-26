@@ -95,9 +95,9 @@
     try {
       const response = await fetch('/api/auth?q=' + encodeURIComponent(q));
       if (!response.ok) throw new Error();
-      const { tracks } = await response.json();
+      const { tracks, fallback } = await response.json();
       if (id !== requestId) return;
-      status.textContent = tracks.length ? '找到 ' + tracks.length + ' 首曲目 · Apple 曲目目录' : '没有找到相关曲目，可尝试歌名加歌手。';
+      status.textContent = fallback ? '曲目目录暂时不可用，可以到以下平台继续搜索。' : tracks.length ? '找到 ' + tracks.length + ' 首曲目 · Apple 曲目目录' : '没有找到相关曲目，可尝试歌名加歌手。';
       for (const track of tracks) {
         const row = document.createElement('li'), title = document.createElement('span'), link = document.createElement('a');
         title.textContent = track.title + ' · ' + track.artist;
