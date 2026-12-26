@@ -2,35 +2,63 @@
   const STORAGE_KEY = 'cm_user_auth';
   const hasSavedAuth = !!localStorage.getItem(STORAGE_KEY);
 
-  // 创建全屏拦截遮罩（本地已有登录记录时默认隐藏，避免刷新闪屏）
   const overlay = document.createElement('div');
   overlay.id = 'cm-auth-overlay';
   overlay.style.cssText = `
     position: fixed; inset: 0; z-index: 999999;
-    background: rgba(10, 14, 23, 0.96); backdrop-filter: blur(12px);
+    background: rgba(8, 14, 21, 0.88); backdrop-filter: blur(14px);
     display: ${hasSavedAuth ? 'none' : 'flex'}; align-items: center; justify-content: center;
-    font-family: system-ui, -apple-system, sans-serif; color: #fff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; color: #e2e8f0;
+  `;
+
+  const inputStyle = `
+    width: 100%; box-sizing: border-box; padding: 12px 14px; margin-bottom: 14px;
+    border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #0d161f; color: #f8fafc; font-size: 14px; outline: none;
+  `;
+  const primaryBtn = `
+    padding: 9px 18px; border: none; border-radius: 8px;
+    background: #8ce0c3; color: #0f172a; font-size: 14px; font-weight: 600; cursor: pointer;
+  `;
+  const secondaryBtn = `
+    padding: 9px 18px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04); color: #e2e8f0; font-size: 14px; cursor: pointer;
   `;
 
   overlay.innerHTML = `
-    <div style="width: 360px; max-width: 90vw; background: #161d2f; padding: 28px; border-radius: 14px; border: 1px solid #2a3550; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
-      <h2 id="cm-title" style="margin: 0 0 6px; font-size: 20px; text-align: center;">会员登录 / 卡密激活</h2>
-      <p id="cm-desc" style="margin: 0 0 20px; font-size: 13px; color: #94a3b8; text-align: center;">请登录并激活卡密后使用完整听歌功能</p>
-      <div id="cm-err" style="display:none; background:#7f1d1d; color:#fecaca; padding:8px 12px; border-radius:6px; font-size:13px; margin-bottom:14px;"></div>
+    <div style="width: 380px; max-width: 90vw; background: #121e28; padding: 28px; border-radius: 16px; border: 1px solid rgba(148, 163, 184, 0.22); box-shadow: 0 24px 60px rgba(0,0,0,0.65);">
+      <div id="cm-title" style="font-size: 16px; font-weight: 600; color: #f1f5f9; margin-bottom: 20px;">会员登录</div>
+      <div id="cm-err" style="display:none; background: rgba(185, 28, 28, 0.25); border: 1px solid rgba(248, 113, 113, 0.4); color: #fecaca; padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"></div>
 
+      <!-- 登录视图 -->
       <div id="cm-login-box">
-        <input id="cm-user" placeholder="输入账号" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <input id="cm-pass" type="password" placeholder="输入密码" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:16px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <div style="display:flex; gap:10px;">
-          <button id="cm-btn-login" style="flex:1;padding:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">登录</button>
-          <button id="cm-btn-reg" style="flex:1;padding:10px;border:1px solid #475569;border-radius:8px;background:transparent;color:#e2e8f0;cursor:pointer;">注册新账号</button>
+        <input id="cm-login-user" placeholder="账号" style="${inputStyle}">
+        <input id="cm-login-pass" type="password" placeholder="密码" style="${inputStyle}">
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <button id="cm-btn-login" style="${primaryBtn}">登录</button>
+          <button id="cm-go-reg" style="${secondaryBtn}">注册</button>
         </div>
       </div>
 
-      <div id="cm-redeem-box" style="display:none;">
-        <input id="cm-code" placeholder="输入卡密激活会员" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <button id="cm-btn-redeem" style="width:100%;padding:10px;border:none;border-radius:8px;background:#7c3aed;color:#fff;font-weight:600;cursor:pointer;margin-bottom:10px;">立即兑换卡密</button>
-        <button id="cm-btn-logout" style="width:100%;padding:8px;border:none;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;">切换账号</button>
+      <!-- 注册并激活视图 -->
+      <div id="cm-reg-box" style="display:none;">
+        <input id="cm-reg-user" placeholder="账号" style="${inputStyle}">
+        <input id="cm-reg-pass" type="password" placeholder="密码" style="${inputStyle}">
+        <input id="cm-reg-code" placeholder="卡密" style="${inputStyle}">
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <button id="cm-btn-reg" style="${primaryBtn}">注册</button>
+          <button id="cm-go-login" style="${secondaryBtn}">返回登录</button>
+        </div>
+      </div>
+
+      <!-- 到期续费视图 -->
+      <div id="cm-renew-box" style="display:none;">
+        <div id="cm-renew-tip" style="font-size: 13px; color: #94a3b8; margin-bottom: 14px;">会员已到期，请输入新卡密续费</div>
+        <input id="cm-renew-code" placeholder="卡密" style="${inputStyle}">
+        <div style="display: flex; gap: 10px; margin-top: 6px;">
+          <button id="cm-btn-renew" style="${primaryBtn}">激活</button>
+          <button id="cm-btn-logout" style="${secondaryBtn}">返回登录</button>
+        </div>
       </div>
     </div>
   `;
@@ -43,16 +71,21 @@
     el.style.display = msg ? 'block' : 'none';
   };
 
-  const pauseAllAudio = () => {
-    document.querySelectorAll('audio, video').forEach((el) => el.pause());
+  const switchView = (view, tip) => {
+    showErr('');
+    document.getElementById('cm-login-box').style.display = view === 'login' ? 'block' : 'none';
+    document.getElementById('cm-reg-box').style.display = view === 'reg' ? 'block' : 'none';
+    document.getElementById('cm-renew-box').style.display = view === 'renew' ? 'block' : 'none';
+    if (view === 'login') document.getElementById('cm-title').textContent = '会员登录';
+    if (view === 'reg') document.getElementById('cm-title').textContent = '注册并激活';
+    if (view === 'renew') {
+      document.getElementById('cm-title').textContent = '会员续费';
+      if (tip) document.getElementById('cm-renew-tip').textContent = tip;
+    }
   };
 
-  const lockToRedeem = (msg) => {
-    pauseAllAudio();
-    overlay.style.display = 'flex';
-    document.getElementById('cm-login-box').style.display = 'none';
-    document.getElementById('cm-redeem-box').style.display = 'block';
-    document.getElementById('cm-desc').textContent = msg || '您的会员尚未激活或已到期，请输入卡密续费';
+  const pauseAllAudio = () => {
+    document.querySelectorAll('audio, video').forEach((el) => el.pause());
   };
 
   const apiCall = async (payload) => {
@@ -79,58 +112,77 @@
       if (data.is_vip) {
         overlay.style.display = 'none';
       } else {
-        lockToRedeem(`账号 ${username} 会员已到期，请输入卡密激活`);
+        pauseAllAudio();
+        overlay.style.display = 'flex';
+        switchView('renew', `账号 ${username} 会员已到期，请输入卡密激活`);
       }
     } catch (e) {
       localStorage.removeItem(STORAGE_KEY);
       pauseAllAudio();
       overlay.style.display = 'flex';
+      switchView('login');
       showErr(e.message);
     }
   };
 
+  document.getElementById('cm-go-reg').onclick = () => switchView('reg');
+  document.getElementById('cm-go-login').onclick = () => switchView('login');
+
+  // 登录
   document.getElementById('cm-btn-login').onclick = async () => {
     showErr('');
-    const username = document.getElementById('cm-user').value.trim();
-    const password = document.getElementById('cm-pass').value.trim();
+    const username = document.getElementById('cm-login-user').value.trim();
+    const password = document.getElementById('cm-login-pass').value.trim();
     try {
       const data = await apiCall({ action: 'login', username, password });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, password }));
       if (data.is_vip) {
-        location.reload(); // 登录成功自动刷新，确保搜索与播放组件完全就绪
+        location.reload();
       } else {
-        lockToRedeem(`账号 ${username} 未开通会员，请输入卡密激活`);
+        switchView('renew', `账号 ${username} 未开通会员或已到期，请输入卡密激活`);
       }
     } catch (e) { showErr(e.message); }
   };
 
+  // 注册并一步激活卡密
   document.getElementById('cm-btn-reg').onclick = async () => {
     showErr('');
-    const username = document.getElementById('cm-user').value.trim();
-    const password = document.getElementById('cm-pass').value.trim();
+    const username = document.getElementById('cm-reg-user').value.trim();
+    const password = document.getElementById('cm-reg-pass').value.trim();
+    const code = document.getElementById('cm-reg-code').value.trim();
+    if (!username || !password || !code) {
+      return showErr('请完整填写账号、密码和卡密');
+    }
     try {
       await apiCall({ action: 'register', username, password });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, password }));
-      lockToRedeem(`注册成功！请输入卡密激活账号 ${username}`);
-    } catch (e) { showErr(e.message); }
+      await apiCall({ action: 'redeem', username, password, code });
+      location.reload();
+    } catch (e) {
+      // 如果账号已建好但卡密填错，直接切到续费框让用户重填卡密
+      if (localStorage.getItem(STORAGE_KEY)) {
+        switchView('renew', `账号 ${username} 已注册，请重新输入有效卡密激活`);
+      }
+      showErr(e.message);
+    }
   };
 
-  document.getElementById('cm-btn-redeem').onclick = async () => {
+  // 到期续费
+  document.getElementById('cm-btn-renew').onclick = async () => {
     showErr('');
-    const code = document.getElementById('cm-code').value.trim();
+    const code = document.getElementById('cm-renew-code').value.trim();
     const { username, password } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     try {
       await apiCall({ action: 'redeem', username, password, code });
-      location.reload(); // 兑换成功自动刷新，进去直接就能听歌和搜索
+      location.reload();
     } catch (e) { showErr(e.message); }
   };
 
   document.getElementById('cm-btn-logout').onclick = () => {
     localStorage.removeItem(STORAGE_KEY);
-    location.reload();
+    switchView('login');
   };
 
-  // 页面加载时静默校验，之后每 60 秒自动核验一次到期/封禁状态
   verifySession();
   setInterval(verifySession, 60000);
 })();
