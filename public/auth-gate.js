@@ -16,7 +16,7 @@
   `;
   document.head.append(css);
   document.body.insertAdjacentHTML('afterbegin', `
-  <header id="tjt-bar"><strong>♫ 团结云音乐</strong><button id="tjt-search">扩展搜歌</button><button id="tjt-account">登录</button></header>
+  <header id="tjt-bar"><strong>♫ 云律music</strong><button id="tjt-search">扩展搜歌</button><button id="tjt-account">登录</button></header>
   <dialog class="tjt-dialog" id="tjt-auth">
     <form id="tjt-form"><h2 id="tjt-title">会员登录</h2>
     <p id="tjt-error" role="status"></p>
