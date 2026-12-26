@@ -1,13 +1,14 @@
 (function () {
   const STORAGE_KEY = 'cm_user_auth';
+  const hasSavedAuth = !!localStorage.getItem(STORAGE_KEY);
 
-  // 创建全屏拦截遮罩
+  // 创建全屏拦截遮罩（本地已有登录记录时默认隐藏，避免刷新闪屏）
   const overlay = document.createElement('div');
   overlay.id = 'cm-auth-overlay';
   overlay.style.cssText = `
     position: fixed; inset: 0; z-index: 999999;
     background: rgba(10, 14, 23, 0.96); backdrop-filter: blur(12px);
-    display: flex; align-items: center; justify-content: center;
+    display: ${hasSavedAuth ? 'none' : 'flex'}; align-items: center; justify-content: center;
     font-family: system-ui, -apple-system, sans-serif; color: #fff;
   `;
 
@@ -42,7 +43,6 @@
     el.style.display = msg ? 'block' : 'none';
   };
 
-  // 强制暂停页面上所有正在播放的音频
   const pauseAllAudio = () => {
     document.querySelectorAll('audio, video').forEach((el) => el.pause());
   };
@@ -96,8 +96,11 @@
     try {
       const data = await apiCall({ action: 'login', username, password });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, password }));
-      if (data.is_vip) overlay.style.display = 'none';
-      else lockToRedeem(`账号 ${username} 未开通会员，请输入卡密激活`);
+      if (data.is_vip) {
+        location.reload(); // 登录成功自动刷新，确保搜索与播放组件完全就绪
+      } else {
+        lockToRedeem(`账号 ${username} 未开通会员，请输入卡密激活`);
+      }
     } catch (e) { showErr(e.message); }
   };
 
@@ -118,7 +121,7 @@
     const { username, password } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     try {
       await apiCall({ action: 'redeem', username, password, code });
-      overlay.style.display = 'none';
+      location.reload(); // 兑换成功自动刷新，进去直接就能听歌和搜索
     } catch (e) { showErr(e.message); }
   };
 
@@ -127,7 +130,7 @@
     location.reload();
   };
 
-  // 页面加载时立即校验，之后每 60 秒自动核验一次到期/封禁状态
+  // 页面加载时静默校验，之后每 60 秒自动核验一次到期/封禁状态
   verifySession();
   setInterval(verifySession, 60000);
 })();
