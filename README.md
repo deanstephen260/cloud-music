@@ -1,10 +1,10 @@
-# 云音乐 · Cloud Music
+# 云律Music
 
-云音乐是一个运行在浏览器中的在线音乐播放器，支持在桌面端和移动端搜索、浏览和播放音乐。歌曲来源于 [歌曲宝](https://gequbao.cc)（gequbao.cc）。**本项目仅用于个人娱乐体验，不作商业用途。**
+云律Music是一个运行在浏览器中的在线音乐播放器，支持在桌面端和移动端搜索、浏览和播放音乐。歌曲来源于 [歌曲宝](https://gequbao.cc)（gequbao.cc）。**本项目仅用于个人娱乐体验，不作商业用途。**
 
 **在线体验：** [https://kian-ruan.github.io/cloud-music/](https://kian-ruan.github.io/cloud-music/)
 
-关键词：云音乐、在线音乐播放器、歌曲宝、gequbao、gequbao.cc、网页听歌、歌词同步。
+关键词：云律Music、在线音乐播放器、歌曲宝、gequbao、gequbao.cc、网页听歌、歌词同步。
 
 ## 主要功能
 
@@ -19,7 +19,7 @@
 
 桌面端并排展示分类、歌曲列表和播放器，播放时可同时查看歌词和播放队列。
 
-![PC 端云音乐播放器：分类、歌曲列表、播放控件、歌词和播放队列](./src/assets/pc-screenshot.png)
+![PC 端云律Music播放器：分类、歌曲列表、播放控件、歌词和播放队列](./src/assets/pc-screenshot.png)
 
 ### 移动端
 
