@@ -415,4 +415,50 @@ export function Home() {
                 {allLyrics.length > 0 ? (
                   allLyrics.slice(0, 12).map((line, idx) => (
                     <p key={idx} className={line === activeLyricText ? "active" : ""}>
-                      {line
+                      {line}
+                    </p>
+                  ))
+                ) : (
+                  <p className="yl-lyric-placeholder">正在同步歌词中...</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 透明悬浮弹幕歌词条（点击「词」弹出，支持拖动与微调） */}
+      {showFloatLyric && (
+        <div
+          className={`yl-float-lyric ${lyricLocked ? "locked" : ""}`}
+          style={{
+            transform: `translate(calc(-50% + ${lyricPos.x}px), ${lyricPos.y}px)`,
+            background: `rgba(12, 22, 32, ${lyricOpacity})`,
+          }}
+          onMouseDown={startDragLyric}
+        >
+          <div className="yl-float-toolbar">
+            <button onClick={() => setLyricOffset((v) => +(v - 0.5).toFixed(1))}>-0.5s</button>
+            <button onClick={() => setLyricOffset((v) => +(v + 0.5).toFixed(1))}>+0.5s</button>
+            <span className="yl-float-meta">偏移 {lyricOffset > 0 ? `+${lyricOffset}` : lyricOffset}s</span>
+            <button onClick={() => setLyricFontSize((s) => Math.max(16, s - 2))}>A-</button>
+            <button onClick={() => setLyricFontSize((s) => Math.min(42, s + 2))}>A+</button>
+            <button
+              onClick={() => setLyricOpacity((o) => (o > 0.5 ? 0.35 : 0.82))}
+              title="切换透明度"
+            >
+              透明
+            </button>
+            <button onClick={() => setLyricLocked((l) => !l)}>
+              {lyricLocked ? "🔒 解锁" : "🔓 锁定"}
+            </button>
+            <button onClick={() => setShowFloatLyric(false)}>✕</button>
+          </div>
+          <div className="yl-float-text" style={{ fontSize: `${lyricFontSize}px` }}>
+            {activeLyricText}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
