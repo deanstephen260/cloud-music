@@ -105,5 +105,12 @@ export async function onRequestGet({ request }) {
       return [{title:track.trackName, artist:track.artistName, url:track.trackViewUrl}];
     });
     return Response.json({tracks});
-  } catch { return Response.json({error:'曲目目录暂时不可用'}, {status:502}); }
+  } catch {
+    const q = encodeURIComponent(query);
+    return Response.json({tracks:[
+      {title:query,artist:'Apple Music 搜索',url:'https://music.apple.com/cn/search?term='+q},
+      {title:query,artist:'网易云音乐搜索',url:'https://music.163.com/#/search/m/?s='+q+'&type=1'},
+      {title:query,artist:'酷狗音乐搜索',url:'https://www.kugou.com/yy/html/search.html#searchType=song&searchKeyWord='+q},
+    ],fallback:true});
+  }
 }
