@@ -1,12 +1,12 @@
 (() => {
   const css = document.createElement('style');
   css.textContent = `
-  #tjt-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:14px 4vw;background:#101c29;color:#eef7ff;font:15px system-ui;border-bottom:1px solid #33505b}
-  #tjt-bar strong{font-size:19px;margin-right:auto;color:#9de8cf}
+
+
   .tjt-dialog{background:#142332;color:#eef7ff;border:1px solid #375662;border-radius:18px;padding:24px;width:min(420px,90vw);max-height:85vh;overflow:auto;font:15px system-ui;box-sizing:border-box}
   .tjt-dialog::backdrop{background:#071019df;backdrop-filter:blur(8px)}
   .tjt-dialog input{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:12px;background:#0b1825;color:white;border:1px solid #486274;border-radius:9px}
-  .tjt-dialog button,#tjt-bar button{background:#193a45;color:#effcff;border:1px solid #527682;border-radius:9px;padding:9px 13px;cursor:pointer}
+  .tjt-dialog button{background:#193a45;color:#effcff;border:1px solid #527682;border-radius:9px;padding:9px 13px;cursor:pointer}
   .tjt-dialog button[type=submit]{background:#91e2c8;color:#0d2630;font-weight:700}
   .tjt-actions{display:flex;gap:10px;flex-wrap:wrap}
   #tjt-catalog{width:min(780px,92vw)}
@@ -16,7 +16,6 @@
   `;
   document.head.append(css);
   document.body.insertAdjacentHTML('afterbegin', `
-  <header id="tjt-bar"><strong>♫ 云律music</strong><button id="tjt-search">扩展搜歌</button><button id="tjt-account">登录</button></header>
   <dialog class="tjt-dialog" id="tjt-auth">
     <form id="tjt-form"><h2 id="tjt-title">会员登录</h2>
     <p id="tjt-error" role="status"></p>
@@ -25,15 +24,11 @@
     <div id="tjt-code-wrap" hidden><input name="code" maxlength="128" placeholder="卡密" aria-label="卡密"></div>
     <div class="tjt-actions"><button type="submit" id="tjt-submit">登录</button><button type="button" id="tjt-switch">注册</button><button type="button" id="tjt-close" hidden>返回播放器</button></div>
     </form>
-  </dialog>
-  <dialog class="tjt-dialog" id="tjt-catalog">
-    <h2>扩展搜歌</h2><form id="tjt-query"><input name="q" required maxlength="100" placeholder="歌名、歌手或专辑" aria-label="搜索曲目"><div class="tjt-actions"><button type="submit">搜索</button><button type="button" id="tjt-search-close">关闭</button></div></form>
-    <p id="tjt-search-status" role="status">来自 Apple 曲目目录。点击结果打开来源页。</p><ol id="tjt-results"></ol>
   </dialog>`);
   const find = id => document.getElementById('tjt-' + id);
-  const form = find('form'), auth = find('auth'), catalog = find('catalog');
+  const form = find('form'), auth = find('auth');
   const code = form.elements.code;
-  let mode = 'login', active = null, credentials = null, requestId = 0;
+  let mode = 'login', active = null, credentials = null;
   function setMode(next, message = '') {
     mode = next;
     find('title').textContent = {login:'会员登录',register:'注册并激活',redeem:'会员续期'}[next];
@@ -55,7 +50,6 @@
   function accept(result, payload) {
     active = result.username || payload.username;
     credentials = { username:payload.username, password:payload.password };
-    find('account').textContent = active + ' · 切换账号';
     form.reset();
     auth.close();
   }
@@ -80,36 +74,8 @@
     if (!auth.open) auth.showModal();
   }
   find('switch').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
-  find('account').onclick = openAuth;
   find('close').onclick = () => auth.close();
   auth.addEventListener('cancel', event => { if (!active) event.preventDefault(); });
-  find('search').onclick = () => catalog.showModal();
-  find('search-close').onclick = () => catalog.close();
-  find('query').onsubmit = async event => {
-    event.preventDefault();
-    const q = event.currentTarget.elements.q.value.trim();
-    if (!q) return;
-    const id = ++requestId, status = find('search-status'), list = find('results');
-    list.replaceChildren();
-    status.textContent = '正在搜索曲目目录…';
-    try {
-      const response = await fetch('/api/auth?q=' + encodeURIComponent(q));
-      if (!response.ok) throw new Error();
-      const { tracks, fallback } = await response.json();
-      if (id !== requestId) return;
-      status.textContent = fallback ? '曲目目录暂时不可用，可以到以下平台继续搜索。' : tracks.length ? '找到 ' + tracks.length + ' 首曲目 · Apple 曲目目录' : '没有找到相关曲目，可尝试歌名加歌手。';
-      for (const track of tracks) {
-        const row = document.createElement('li'), title = document.createElement('span'), link = document.createElement('a');
-        title.textContent = track.title + ' · ' + track.artist;
-        link.href = track.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = '前往来源';
-        row.append(title,link);
-        list.append(row);
-      }
-    } catch { if (id === requestId) status.textContent = '曲目目录暂时不可用，请稍后重试。'; }
-  };
   let old;
   try { old = JSON.parse(localStorage.getItem('cm_user_auth') || 'null'); localStorage.removeItem('cm_user_auth'); } catch {}
   openAuth();
