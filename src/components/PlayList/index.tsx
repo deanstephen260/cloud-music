@@ -16,14 +16,12 @@ export function PlayList() {
     () => usePlayerStore.getState().playingPlaylistKey,
   );
   const { songs, playSong, removeSong, clearSongs } = usePlayerStore(
-    useShallow((state) => {
-      return {
-        songs: state.songs,
-        playSong: state.playSong,
-        removeSong: state.removeSong,
-        clearSongs: state.clearSongs,
-      };
-    }),
+    useShallow((state) => ({
+      songs: state.songs,
+      playSong: state.playSong,
+      removeSong: state.removeSong,
+      clearSongs: state.clearSongs,
+    })),
   );
   const {
     favoriteSongs,
@@ -32,16 +30,15 @@ export function PlayList() {
     clearFavoriteSongs,
     clearHistorySongs,
   } = usePlayeListStore(
-    useShallow((state) => {
-      return {
-        favoriteSongs: state.favoriteSongs,
-        historySongs: state.historySongs,
-        removeHistorySong: state.removeHistorySong,
-        clearFavoriteSongs: state.clearFavoriteSongs,
-        clearHistorySongs: state.clearHistorySongs,
-      };
-    }),
+    useShallow((state) => ({
+      favoriteSongs: state.favoriteSongs,
+      historySongs: state.historySongs,
+      removeHistorySong: state.removeHistorySong,
+      clearFavoriteSongs: state.clearFavoriteSongs,
+      clearHistorySongs: state.clearHistorySongs,
+    })),
   );
+
   const playListSongs =
     activePlayListKey === PLAY_LIST_KEY.FAVORITE
       ? favoriteSongs
@@ -60,9 +57,10 @@ export function PlayList() {
   };
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col bg-[#FFF]/4 rounded-[8px] px-2 mt-3 overflow-hidden select-none">
-      <div className="flex min-h-0 gap-2 flex-1 w-full py-2">
-        <div className="flex flex-col w-[130px] gap-2 h-full border-r border-[#FFFF]/10  pr-2 overflow-y-hidden">
+    <div className="flex flex-1 h-full min-h-0 flex-col bg-[#FFF]/4 rounded-[8px] px-2 overflow-hidden select-none">
+      <div className="flex flex-col min-h-0 gap-2 flex-1 w-full py-2">
+        {/* 顶部横排切换栏 */}
+        <div className="flex flex-row items-center gap-1 w-full border-b border-[#FFFF]/10 pb-2 shrink-0">
           {PLAY_LIST_ITEMS.map((item) => {
             const isActive = activePlayListKey === item.key;
             const { key, label } = item;
@@ -70,26 +68,26 @@ export function PlayList() {
               <div
                 key={key}
                 className={cn(
-                  `flex gap-1 items-center p-2 cursor-pointer hover:bg-[#FFF]/10 rounded-[4px]`,
+                  "flex-1 flex gap-1 items-center justify-center py-1.5 px-1 cursor-pointer hover:bg-[#FFF]/10 rounded-[6px] text-[13px] whitespace-nowrap",
                   isActive ? "bg-[#FFF]/10" : "",
                 )}
                 onClick={() => setActivePlayListKey(key)}
               >
                 {key === PLAY_LIST_KEY.FAVORITE && (
                   <Heart
-                    size={16}
+                    size={15}
                     className={cn(isActive ? "text-[#03dd6c]" : "")}
                   />
                 )}
                 {key === PLAY_LIST_KEY.HISTORY && (
                   <Clock
-                    size={16}
+                    size={15}
                     className={cn(isActive ? "text-[#03dd6c]" : "")}
                   />
                 )}
                 {key === PLAY_LIST_KEY.DEFAULT && (
                   <ListMusic
-                    size={16}
+                    size={15}
                     className={cn(isActive ? "text-[#03dd6c]" : "")}
                   />
                 )}
@@ -100,10 +98,14 @@ export function PlayList() {
             );
           })}
         </div>
-        <div className="flex flex-col flex-1">
+
+        {/* 下方全宽歌单列表 */}
+        <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden">
           {playListSongs.length > 0 && (
-            <div className="flex justify-between">
-              <span></span>
+            <div className="flex justify-between items-center shrink-0">
+              <span className="text-[12px] text-white/40 px-2">
+                共 {playListSongs.length} 首
+              </span>
               <span
                 className="text-[12px] text-red-400 py-1 px-2 cursor-pointer rounded-md hover:underline"
                 onClick={handleDeleteList}
