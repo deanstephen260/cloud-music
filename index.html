@@ -67,5 +67,22 @@
   <body>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
+ <footer id="cm-footer" style="text-align:center;padding:16px 12px;font-size:12px;color:#888;border-top:1px solid rgba(128,128,128,0.15);margin-top:24px;">
+  <div id="cm-notice" style="margin-bottom:8px;"></div>
+  <div id="cm-links" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;"></div>
+</footer>
+<script>
+  fetch('/api/public/config')
+    .then(r => r.json())
+    .then(data => {
+      if (data.settings?.site_name) document.title = data.settings.site_name;
+      if (data.settings?.notice) document.getElementById('cm-notice').textContent = data.settings.notice;
+      if (data.links?.length) {
+        document.getElementById('cm-links').innerHTML =
+          '<span>友情链接：</span>' +
+          data.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${l.name}</a>`).join('');
+      }
+    }).catch(() => {});
+</script> 
   </body>
 </html>
