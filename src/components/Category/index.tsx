@@ -3,6 +3,7 @@ import { CategoryWangyiyun } from "./Wangyiyun";
 import "./style.css";
 import type { Song } from "amplitudejs";
 import { useState } from "react";
+
 type CategoryProps = {
   onSelectCategory: (singername: string) => void;
   onSearchStart: () => void;
@@ -21,12 +22,12 @@ export function Category(props: CategoryProps) {
     onSelectCategory?.(keyword);
   };
   return (
-    <div className="flex flex-col gap-3 h-full category-list-wrap">
+    <div className="flex flex-col gap-2 category-list-wrap">
       <CategoryWangyiyun
         onSearchComplete={onSearchComplete}
         onSearchStart={onSearchStart}
       />
-      <div className="flex gap-2  flex-wrap">
+      <div className="flex gap-2 flex-wrap">
         <span className="flex shrink-0 py-0.5">歌曲类型: </span>
         <div className="flex-1 gap-1 flex flex-wrap">
           {kugouSingerData.enu_list.types.map((item) => {
@@ -43,14 +44,14 @@ export function Category(props: CategoryProps) {
           })}
         </div>
       </div>
-      <div className="flex gap-2   flex-wrap">
+      <div className="flex gap-2 flex-wrap">
         <span className="flex shrink-0 py-0.5">歌手类型: </span>
         <div className="flex-1 gap-1 flex flex-wrap">
           {kugouSingerData.enu_list.sextypes.map((item) => {
             const { value } = item;
             return (
               <button
-                className="shrink-0 cursor-pointe category-button"
+                className="shrink-0 cursor-pointer category-button"
                 key={value}
                 onClick={() => handleSearch(value)}
               >
@@ -77,13 +78,14 @@ export function Category(props: CategoryProps) {
           })}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2 overflow-y-auto pl-18.25 w-77">
+      {/* 去掉了 w-77 和换行限制，改为单排横向铺满，歌曲列表同步上移 */}
+      <div className="flex flex-nowrap gap-3 overflow-x-auto w-full pb-1">
         {singerList.map((item) => {
           const { imgurl, singername, singerid } = item;
           const url = imgurl.replace("{size}", "100");
           return (
             <div
-              className="flex flex-col items-center gap-2 cursor-pointer w-12.5 p-1 hover:bg-white/10 rounded-sm group/song-item"
+              className="flex flex-col items-center gap-1 cursor-pointer w-14 shrink-0 p-1 hover:bg-white/10 rounded-sm group/song-item"
               key={singerid}
               onClick={() => handleSearch(singername)}
               title={singername}
@@ -93,7 +95,7 @@ export function Category(props: CategoryProps) {
                 src={url}
                 alt={singername}
               />
-              <span className="text-center line-clamp-2 text-[10px] group-hover/song-item:text-[#03dd6c]">
+              <span className="text-center truncate w-full text-[11px] group-hover/song-item:text-[#03dd6c]">
                 {singername}
               </span>
             </div>
