@@ -45,39 +45,56 @@ export async function onRequest(context) {
     return new Response(object.body, { headers });
   }
 
-  // 用户注册
+  // 用户注册（强制校验卡密，无效或已用直接拒绝）
   if (path === '/auth/register' && method === 'POST') {
-    const { username, password } = await request.json();
-    if (!username || !password) return json({ error: '用户名和密码不能为空' }, 400);
-    const hash = await sha256(password);
-    try {
-      await env.DB.prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)').bind(username, hash).run();
-      return json({ ok: true });
-    } catch {
+    const { username, password, code } = await request.json();
+    if (!username || !password || !code) {
+      return json({ error: '账号、密码和卡密不能为空' }, 400);
+    }
+    const keyRow = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code.trim()).first();
+    if (!keyRow) {
+      return json({ error: '卡密无效或已被使用' }, 400);
+    }
+    const existing = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username.trim()).first();
+    if (existing) {
       return json({ error: '用户名已存在' }, 409);
     }
+
+    const hash = await sha256(password);
+    const expireDate = new Date(Date.now() + keyRow.days * 86400000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO users (username, password_hash, is_vip, vip_expire_at) VALUES (?, ?, 1, ?)').bind(username.trim(), hash, expireDate),
+      env.DB.prepare('UPDATE card_keys SET is_used = 1, used_by = ?, used_at = CURRENT_TIMESTAMP WHERE code = ?').bind(username.trim(), code.trim()),
+    ]);
+    return json({ ok: true, user: { username: username.trim(), is_vip: 1, vip_expire_at: expireDate } });
   }
 
-  // 用户登录（含封禁校验）
+  // 用户登录（含封禁与到期校验）
   if (path === '/auth/login' && method === 'POST') {
     const { username, password } = await request.json();
     const hash = await sha256(password);
-    const user = await env.DB.prepare('SELECT * FROM users WHERE username = ? AND password_hash = ?').bind(username, hash).first();
+    const user = await env.DB.prepare('SELECT * FROM users WHERE username = ? AND password_hash = ?').bind(username.trim(), hash).first();
     if (!user) return json({ error: '账号或密码错误' }, 401);
     if (user.is_banned) return json({ error: '该账号已被封禁' }, 403);
-    return json({ ok: true, user: { id: user.id, username: user.username, is_vip: user.is_vip, vip_expire_at: user.vip_expire_at } });
+    const isExpired = !user.is_vip || !user.vip_expire_at || new Date(user.vip_expire_at).getTime() < Date.now();
+    return json({
+      ok: true,
+      expired: isExpired,
+      user: { id: user.id, username: user.username, is_vip: user.is_vip, vip_expire_at: user.vip_expire_at },
+    });
   }
 
-  // 卡密核销
+  // 卡密核销 / 到期续费
   if (path === '/user/redeem' && method === 'POST') {
     const { username, code } = await request.json();
-    const keyRow = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code).first();
+    if (!username || !code) return json({ error: '账号和卡密不能为空' }, 400);
+    const keyRow = await env.DB.prepare('SELECT * FROM card_keys WHERE code = ? AND is_used = 0').bind(code.trim()).first();
     if (!keyRow) return json({ error: '卡密无效或已被使用' }, 400);
 
     const expireDate = new Date(Date.now() + keyRow.days * 86400000).toISOString();
     await env.DB.batch([
-      env.DB.prepare('UPDATE card_keys SET is_used = 1, used_by = ?, used_at = CURRENT_TIMESTAMP WHERE code = ?').bind(username, code),
-      env.DB.prepare('UPDATE users SET is_vip = 1, vip_expire_at = ? WHERE username = ?').bind(expireDate, username),
+      env.DB.prepare('UPDATE card_keys SET is_used = 1, used_by = ?, used_at = CURRENT_TIMESTAMP WHERE code = ?').bind(username.trim(), code.trim()),
+      env.DB.prepare('UPDATE users SET is_vip = 1, vip_expire_at = ? WHERE username = ?').bind(expireDate, username.trim()),
     ]);
     return json({ ok: true, vip_expire_at: expireDate });
   }
