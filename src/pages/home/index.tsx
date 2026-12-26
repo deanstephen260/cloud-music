@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import Amplitude from "amplitudejs";
+import type { Song } from "amplitudejs";
 import { Player } from "@/components/Player";
 import { MusicList } from "@/components/MusicList";
 import { Category } from "@/components/Category";
 import { SearchMusic } from "@/components/Search";
 import { usePlayerStore } from "@/stores/usePlayerStore";
-import type { Song } from "amplitudejs";
 import { toast } from "@/utils/toast";
 import { MusicLogo } from "@/components/Logo";
 import { useShallow } from "zustand/react/shallow";
 import "./style.less";
+
+const amp = Amplitude as any;
 
 const HOT_CARDS = [
   { title: "飙升榜", sub: "全网热度飙升", keyword: "飙升榜", bg: "linear-gradient(135deg, #c084fc 0%, #9333ea 55%, #ec4899 100%)" },
@@ -18,6 +21,14 @@ const HOT_CARDS = [
   { title: "流行精选", sub: "华语欧美流行", keyword: "流行", bg: "linear-gradient(135deg, #f472b6 0%, #8b5cf6 55%, #06b6d4 100%)" },
   { title: "治愈民谣", sub: "安静吉他故事", keyword: "民谣", bg: "linear-gradient(135deg, #34d399 0%, #10b981 55%, #0f766e 100%)" },
 ];
+
+function getAudioEl(): HTMLAudioElement | null {
+  try {
+    const a = amp?.getAudio?.();
+    if (a) return a as HTMLAudioElement;
+  } catch {}
+  return document.querySelector("audio");
+}
 
 export function Home() {
   const [categoryName, setCategoryName] = useState<string>("");
@@ -30,7 +41,7 @@ export function Home() {
   const [showFloatLyric, setShowFloatLyric] = useState(false);
   const [lyricLocked, setLyricLocked] = useState(false);
   const [lyricFontSize, setLyricFontSize] = useState(28);
-  const [lyricBgOn, setLyricBgOn] = useState(false); // 默认全透明
+  const [lyricBgOn, setLyricBgOn] = useState(false);
   const [lyricOffset, setLyricOffset] = useState(0);
   const [lyricPos, setLyricPos] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ dragging: boolean; startX: number; startY: number; origX: number; origY: number }>({
@@ -44,6 +55,7 @@ export function Home() {
   // 底部播放条与音量状态
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [localPlaying, setLocalPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const [muted, setMuted] = useState(false);
   const [activeLyricText, setActiveLyricText] = useState("云律Music · 沉浸式音乐体验");
@@ -54,7 +66,6 @@ export function Home() {
     cover: "",
   });
 
-  // 读取当前登录账号
   const [username] = useState<string>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("cm_user_auth") || "{}");
@@ -72,17 +83,88 @@ export function Home() {
     }))
   );
 
-  // 同步进度、封面、歌词
+  const playingNow = isPlaying || localPlaying;
+
+  // 1. 精准将右侧面板的“播放列表/历史播放/收藏的音乐”改为顶部横排 + 下方全宽歌单
+  useEffect(() => {
+    const fixRightLayout = () => {
+      const host = document.querySelector(".yl-player-host");
+      if (!host) return;
+      const allEls = Array.from(host.querySelectorAll("div, button, li, span"));
+      const historyTab = allEls.find((el) => el.textContent?.trim() === "历史播放");
+      if (!historyTab) return;
+
+      const tabItem = historyTab.closest("button") || historyTab.parentElement || historyTab;
+      const tabBar = tabItem.parentElement;
+      const splitWrap = tabBar?.parentElement;
+      if (!tabBar || !splitWrap || !host.contains(splitWrap)) return;
+
+      splitWrap.style.display = "flex";
+      splitWrap.style.flexDirection = "column";
+      splitWrap.style.width = "100%";
+      splitWrap.style.height = "100%";
+      splitWrap.style.gap = "10px";
+      splitWrap.style.overflow = "hidden";
+
+      tabBar.style.display = "flex";
+      tabBar.style.flexDirection = "row";
+      tabBar.style.alignItems = "center";
+      tabBar.style.justifyContent = "space-between";
+      tabBar.style.width = "100%";
+      tabBar.style.height = "auto";
+      tabBar.style.minHeight = "0";
+      tabBar.style.padding = "0 0 10px 0";
+      tabBar.style.margin = "0";
+      tabBar.style.borderRight = "none";
+      tabBar.style.borderBottom = "1px solid rgba(148, 163, 184, 0.16)";
+      tabBar.style.gap = "6px";
+      tabBar.style.flexShrink = "0";
+
+      Array.from(tabBar.children).forEach((child) => {
+        const el = child as HTMLElement;
+        el.style.flex = "1";
+        el.style.display = "flex";
+        el.style.alignItems = "center";
+        el.style.justifyContent = "center";
+        el.style.whiteSpace = "nowrap";
+        el.style.fontSize = "13px";
+        el.style.padding = "7px 4px";
+        el.style.borderRadius = "8px";
+      });
+
+      const listArea = tabBar.nextElementSibling as HTMLElement | null;
+      if (listArea) {
+        listArea.style.flex = "1";
+        listArea.style.width = "100%";
+        listArea.style.minHeight = "0";
+        listArea.style.overflowY = "auto";
+        listArea.style.paddingLeft = "0";
+      }
+    };
+
+    fixRightLayout();
+    const layoutTimer = window.setInterval(fixRightLayout, 800);
+    return () => window.clearInterval(layoutTimer);
+  }, []);
+
+  // 2. 同步 Amplitude 播放进度、状态、封面与歌词
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const audio = document.querySelector("audio");
+      const audio = getAudioEl();
       if (audio) {
         setCurrentTime(audio.currentTime || 0);
         setDuration(audio.duration || 0);
+        setLocalPlaying(!audio.paused && !audio.ended);
       }
 
+      const activeMeta = amp?.getActiveSongMetadata?.();
       const storeAny = usePlayerStore.getState() as Record<string, any>;
-      const song = storeAny.currentSong || storeAny.activeSong || (storeAny.songs && storeAny.songs[storeAny.currentIndex]);
+      const song =
+        (activeMeta && activeMeta.name ? activeMeta : null) ||
+        storeAny.currentSong ||
+        storeAny.activeSong ||
+        (storeAny.songs && storeAny.songs[storeAny.currentIndex]);
+
       if (song && (song.name || song.title)) {
         setActiveSongInfo({
           name: song.name || song.title || "未知歌曲",
@@ -106,11 +188,11 @@ export function Home() {
           setAllLyrics(lines);
         }
       }
-    }, 500);
+    }, 400);
     return () => window.clearInterval(timer);
   }, []);
 
-  // 悬浮歌词拖拽逻辑（避开右下角缩放区）
+  // 悬浮歌词拖拽逻辑
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!dragRef.current.dragging) return;
@@ -133,7 +215,6 @@ export function Home() {
   const startDragLyric = (e: React.MouseEvent<HTMLDivElement>) => {
     if (lyricLocked) return;
     if ((e.target as HTMLElement).closest("button")) return;
-    // 如果点在右下角 20px 内，留给浏览器原生边框缩放
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.right - e.clientX < 22 && rect.bottom - e.clientY < 22) return;
     dragRef.current = {
@@ -166,17 +247,34 @@ export function Home() {
 
   const handleSearchStart = () => setLoading(true);
 
+  // 底部播放/暂停按钮（直接联动 Amplitude 引擎）
   const triggerPlayPause = () => {
-    const audio = document.querySelector("audio");
+    const nativeBtn = document.querySelector(".yl-player-host .amplitude-play-pause") as HTMLElement | null;
+    if (nativeBtn) {
+      nativeBtn.click();
+      return;
+    }
+    const audio = getAudioEl();
     if (audio) {
-      if (audio.paused) audio.play().catch(() => {});
-      else audio.pause();
+      if (audio.paused) {
+        try {
+          amp?.play?.();
+        } catch {}
+        audio.play().catch(() => {});
+        setLocalPlaying(true);
+      } else {
+        try {
+          amp?.pause?.();
+        } catch {}
+        audio.pause();
+        setLocalPlaying(false);
+      }
     }
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
-    const audio = document.querySelector("audio");
+    const audio = getAudioEl();
     if (audio && !isNaN(val)) {
       audio.currentTime = val;
       setCurrentTime(val);
@@ -187,7 +285,10 @@ export function Home() {
     const val = Number(e.target.value);
     setVolume(val);
     setMuted(val === 0);
-    const audio = document.querySelector("audio");
+    try {
+      amp?.setVolume?.(Math.round(val * 100));
+    } catch {}
+    const audio = getAudioEl();
     if (audio) {
       audio.volume = val;
       audio.muted = val === 0;
@@ -197,7 +298,10 @@ export function Home() {
   const toggleMute = () => {
     const nextMuted = !muted;
     setMuted(nextMuted);
-    const audio = document.querySelector("audio");
+    try {
+      amp?.setVolume?.(nextMuted ? 0 : Math.round(volume * 100));
+    } catch {}
+    const audio = getAudioEl();
     if (audio) audio.muted = nextMuted;
   };
 
@@ -223,7 +327,7 @@ export function Home() {
         {/* 左侧边栏 */}
         <aside className="yl-sidebar">
           <div className="yl-brand" onClick={() => setActiveNav("discover")}>
-            <MusicLogo size={30} fillColor="#8ce0c3" playing={isPlaying} backgroundColor="transparent" />
+            <MusicLogo size={30} fillColor="#8ce0c3" playing={playingNow} backgroundColor="transparent" />
             <span>云律Music</span>
           </div>
 
@@ -285,7 +389,6 @@ export function Home() {
           </header>
 
           <div className="yl-scroll-content">
-            {/* 6张方正质感热门推荐卡片 */}
             <section className="yl-section">
               <h3 className="yl-section-title">热门推荐</h3>
               <div className="yl-hot-grid">
@@ -307,7 +410,6 @@ export function Home() {
               </div>
             </section>
 
-            {/* 榜单与歌手分类 */}
             <section className={`yl-category-wrap ${activeNav === "category" ? "expanded" : ""}`}>
               <Category
                 onSelectCategory={setCategoryName}
@@ -316,7 +418,6 @@ export function Home() {
               />
             </section>
 
-            {/* 宽屏歌曲列表 */}
             <section className="yl-list-wrap">
               <MusicList
                 musicList={musicList}
@@ -355,127 +456,4 @@ export function Home() {
         </div>
 
         <div className="yl-bar-center">
-          <div className="yl-bar-controls">
-            <button className="yl-ctrl-main" onClick={triggerPlayPause}>
-              {isPlaying ? "❚❚" : "▶"}
-            </button>
-          </div>
-          <div className="yl-progress-row">
-            <span className="yl-time">{formatTime(currentTime)}</span>
-            <input
-              type="range"
-              className="yl-progress-slider"
-              min={0}
-              max={duration || 100}
-              value={currentTime}
-              onChange={handleSeek}
-            />
-            <span className="yl-time">{formatTime(duration)}</span>
-          </div>
-        </div>
-
-        {/* 右侧：悬停弹出音量喇叭 + 词 */}
-        <div className="yl-bar-right">
-          <div className="yl-volume-wrap">
-            <button className="yl-icon-btn" onClick={toggleMute} title="静音/取消静音">
-              {muted || volume === 0 ? "🔇" : volume < 0.5 ? "🔉" : "🔊"}
-            </button>
-            <div className="yl-volume-popup">
-              <input
-                type="range"
-                className="yl-volume-slider"
-                min={0}
-                max={1}
-                step={0.02}
-                value={muted ? 0 : volume}
-                onChange={handleVolumeChange}
-              />
-              <span className="yl-volume-val">{Math.round((muted ? 0 : volume) * 100)}%</span>
-            </div>
-          </div>
-
-          <button
-            className={`yl-lyric-toggle ${showFloatLyric ? "active" : ""}`}
-            onClick={() => setShowFloatLyric((v) => !v)}
-            title="开启/关闭透明桌面歌词"
-          >
-            词
-          </button>
-        </div>
-      </footer>
-
-      {/* 全屏黑胶唱片歌词页 */}
-      {showVinyl && (
-        <div className="yl-vinyl-modal">
-          <div
-            className="yl-vinyl-bg"
-            style={activeSongInfo.cover ? { backgroundImage: `url(${activeSongInfo.cover})` } : undefined}
-          />
-          <div className="yl-vinyl-top">
-            <button className="yl-vinyl-close" onClick={() => setShowVinyl(false)}>
-              ⌄ 收起播放器
-            </button>
-            <div className="yl-vinyl-badge">云律Music · 黑胶模式</div>
-          </div>
-
-          <div className="yl-vinyl-content">
-            <div className="yl-vinyl-stage">
-              <div className={`yl-tonearm ${isPlaying ? "playing" : ""}`} />
-              <div className={`yl-vinyl-disc ${isPlaying ? "playing" : ""}`}>
-                <div className="yl-vinyl-label">
-                  {activeSongInfo.cover ? (
-                    <img src={activeSongInfo.cover} alt={activeSongInfo.name} />
-                  ) : (
-                    <span>🎵</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="yl-vinyl-lyrics-col">
-              <h2 className="yl-vinyl-song-title">{activeSongInfo.name}</h2>
-              <p className="yl-vinyl-song-artist">歌手：{activeSongInfo.artist || "未知歌手"} · 来源：云律音乐精选</p>
-              <div className="yl-vinyl-lyrics-box">
-                <div className="yl-vinyl-current-line">{activeLyricText}</div>
-                {allLyrics.length > 0 ? (
-                  allLyrics.slice(0, 12).map((line, idx) => (
-                    <p key={idx} className={line === activeLyricText ? "active" : ""}>
-                      {line}
-                    </p>
-                  ))
-                ) : (
-                  <p className="yl-lyric-placeholder">正在同步歌词中...</p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 全透明可缩放悬浮桌面歌词 */}
-      {showFloatLyric && (
-        <div
-          className={`yl-float-lyric ${lyricLocked ? "locked" : ""} ${lyricBgOn ? "with-bg" : ""}`}
-          style={{
-            transform: `translate(calc(-50% + ${lyricPos.x}px), ${lyricPos.y}px)`,
-          }}
-          onMouseDown={startDragLyric}
-        >
-          <div className="yl-float-toolbar">
-            <button onClick={() => setLyricOffset((v) => +(v - 0.5).toFixed(1))}>-0.5s</button>
-            <button onClick={() => setLyricOffset((v) => +(v + 0.5).toFixed(1))}>+0.5s</button>
-            <span className="yl-float-meta">{lyricOffset > 0 ? `+${lyricOffset}` : lyricOffset}s</span>
-            <button onClick={() => setLyricFontSize((s) => Math.max(16, s - 2))}>A-</button>
-            <button onClick={() => setLyricFontSize((s) => Math.min(52, s + 2))}>A+</button>
-            <button onClick={() => setLyricBgOn((b) => !b)}>{lyricBgOn ? "全透明" : "加底色"}</button>
-            <button onClick={() => setLyricLocked((l) => !l)}>{lyricLocked ? "🔒 解锁" : "🔓 锁定"}</button>
-            <button onClick={() => setShowFloatLyric(false)}>✕</button>
-          </div>
-          <div className="yl-float-text" style={{ fontSize: `${lyricFontSize}px` }}>
-            {activeLyricText}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+          <div className="
