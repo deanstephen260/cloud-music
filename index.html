@@ -104,7 +104,7 @@ html,body,#root{overflow:auto!important;height:auto!important}
 </section>
 <div id="tjt-lyric-strip" hidden></div>
 <dialog id="tjt-import-dialog" class="tjt-dialog">
-<form id="tjt-import-form"><h2>保存外部歌单</h2><input name="url" required type="url" placeholder="粘贴网易云或 QQ 音乐歌单链接" aria-label="歌单链接"><input name="title" maxlength="80" placeholder="歌单名称" aria-label="歌单名称"><p id="tjt-import-error" role="status"></p><div class="tjt-actions"><button type="submit">保存链接</button><button type="button" id="tjt-import-close">关闭</button></div></form>
+<form id="tjt-import-form"><h2>保存外部歌单</h2><input name="url" required type="text" placeholder="粘贴歌单网址或网易云歌单 ID" aria-label="歌单链接"><input name="title" maxlength="80" placeholder="歌单名称" aria-label="歌单名称"><p id="tjt-import-error" role="status"></p><div class="tjt-actions"><button type="submit">保存链接</button><button type="button" id="tjt-import-close">关闭</button></div></form>
 </dialog>
 <script>
 (() => {
@@ -113,10 +113,12 @@ html,body,#root{overflow:auto!important;height:auto!important}
   let saved = [];
   try { saved=JSON.parse(localStorage.getItem(key)||'[]'); } catch {}
   if(!Array.isArray(saved))saved=[];
+  const categories = ["飙升榜","华语热歌","抖音热歌","华语经典","粤语金曲","车载DJ","欧美热榜","睡前纯音乐","伤感情歌","民谣","摇滚","爵士","古典","电子","日语流行","韩语流行","影视原声","国风","运动节拍","轻音乐"];
+  const defaults = categories.map(title => ({title,url:'https://music.163.com/#/search/m/?s='+encodeURIComponent(title)+'&type=1000'}));
   let bannerIndex=0, banners=[], playlists=[], promptEvent, lyricTimer, lyricWindow;
   function renderLists() {
     byId('recs').replaceChildren();
-    for (const row of [...playlists,...saved]) {
+    for (const row of [...(playlists.length?playlists:defaults),...saved]) {
       const link=document.createElement('a');
       link.href=row.url;
       link.target='_blank';
@@ -170,7 +172,8 @@ html,body,#root{overflow:auto!important;height:auto!important}
     event.preventDefault();
     const fields=event.currentTarget.elements,error=byId('import-error');
     try {
-      const url=new URL(fields.url.value);
+      const input=fields.url.value.trim();
+      const url=new URL(/^\d{1,20}$/.test(input)?'https://music.163.com/playlist?id='+input:input);
       if(url.protocol!=='https:'||!['music.163.com','y.qq.com'].includes(url.hostname))throw Error('请输入网易云或 QQ 音乐的 HTTPS 歌单地址');
       if(!/playlist|playsquare|taoge/i.test(url.pathname+url.hash))throw Error('该网址不是歌单页面');
       const row={url:url.href,title:fields.title.value.trim()||'外部歌单'};
