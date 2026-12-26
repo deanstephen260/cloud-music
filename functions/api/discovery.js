@@ -65,12 +65,12 @@ export async function onRequestPost({request,env}) {
     }
     const banners = data.banners.map(row => ({
       title:String(row?.title || '').slice(0,80),
-      image:/^\/api\/public\/banner\/[a-f0-9-]{36}$/.test(row?.image) ? row.image : link(row?.image),
+      image:/^\/api\/discovery\?banner=[a-f0-9-]{36}$/.test(row?.image) ? row.image : link(row?.image),
       url:link(row?.url)
     })).filter(row => row.title && row.image);
     const playlists = data.playlists.map(row => ({
       title:String(row?.title || '').slice(0,80),
-      image:/^\/api\/public\/banner\/[a-f0-9-]{36}$/.test(row?.image) ? row.image : link(row?.image),
+      image:/^\/api\/discovery\?banner=[a-f0-9-]{36}$/.test(row?.image) ? row.image : link(row?.image),
       url:link(row?.url)
     })).filter(row => row.title && row.url);
     if (banners.length !== data.banners.length || playlists.length !== data.playlists.length) {
