@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="manifest.type" content="browser_action" />
 
-    <title>云律music - 在线听音乐播放器</title>
+    <title>云音乐 · Cloud Music - 在线听音乐播放器</title>
     <meta
       name="description"
       content="云音乐是一款免费在线听音乐播放器，支持搜索歌曲、歌手与专辑，同步歌词、播放列表和收藏。歌曲来源于歌曲宝（gequbao.cc），仅供个人娱乐体验。"
@@ -21,10 +21,10 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:site_name" content="云律music" />
+    <meta property="og:site_name" content="云音乐 · Cloud Music" />
     <meta
       property="og:title"
-      content="云律music - 在线听音乐播放器"
+      content="云音乐 · Cloud Music - 在线听音乐播放器"
     />
     <meta
       property="og:description"
@@ -42,7 +42,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="云律music - 在线听音乐播放器"
+      content="云音乐 · Cloud Music - 在线听音乐播放器"
     />
     <meta
       name="twitter:description"
@@ -56,13 +56,8 @@
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons.svg" />
     
   
-<link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#102b33">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="云律music">
-
 <style>
-#tjt-bar{display:none!important}
 dialog.tjt-dialog[open]{position:fixed;inset:0;margin:auto;height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overscroll-behavior:contain}
 .tjt-dialog [hidden]{display:none!important}
 </style>
@@ -90,6 +85,6 @@ fetch('/api/public/config').then(response=>response.json()).then(data=>{
   }
 }).catch(()=>{});
 </script> 
-    <script src="/auth-gate.js?v=3"></script>
+    <script src="/auth-gate.js?v=legacy-layout"></script>
   </body>
 </html>
