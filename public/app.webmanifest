@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "团结云音乐",
-  "short_name": "团结云音乐",
+  "name": "云律music",
+  "short_name": "云律music",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
