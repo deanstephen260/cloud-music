@@ -1,4 +1,3 @@
-/* 全屏深蓝磨砂主壳 */
 .yl-app-shell {
   position: fixed;
   inset: 0;
@@ -34,7 +33,7 @@
 
 /* 左侧边栏 */
 .yl-sidebar {
-  width: 220px;
+  width: 210px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -165,7 +164,6 @@
   padding: 16px 24px 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
 }
 
 .yl-search-wrap {
@@ -189,52 +187,76 @@
   margin: 0 0 12px;
 }
 
-/* 6张彩色渐变热门推荐卡片 */
+/* 6张方正质感热门推荐卡片 */
 .yl-hot-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .yl-hot-card {
   position: relative;
-  height: 92px;
-  border-radius: 14px;
+  aspect-ratio: 1 / 1;
+  min-height: 118px;
+  border-radius: 16px;
   padding: 14px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.48);
   }
 }
 
+.yl-hot-card-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.32), transparent 60%);
+  pointer-events: none;
+}
+
+.yl-hot-card-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .yl-hot-card-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   color: #fff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  letter-spacing: 1px;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+.yl-hot-card-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .yl-hot-play-dot {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.26);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
   font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
 }
 
 .yl-category-wrap {
@@ -253,16 +275,17 @@
   padding: 12px;
 }
 
-/* 右侧正在播放面板 */
+/* 右侧正在播放面板（加宽并修正原生 Player 挤压） */
 .yl-right-player {
-  width: 340px;
+  width: 420px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: rgba(11, 21, 31, 0.62);
+  background: rgba(11, 21, 31, 0.68);
   border-left: 1px solid rgba(148, 163, 184, 0.12);
   padding: 16px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .yl-right-header {
@@ -275,19 +298,25 @@
 .yl-player-host {
   flex: 1;
   min-height: 0;
+  width: 100%;
+
+  > div {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
 }
 
 /* 底部固定播放条 */
 .yl-bottom-bar {
   position: relative;
-  z-index: 10;
+  z-index: 20;
   height: 76px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
-  background: rgba(9, 18, 27, 0.88);
+  background: rgba(9, 18, 27, 0.9);
   border-top: 1px solid rgba(148, 163, 184, 0.15);
   backdrop-filter: blur(20px);
 }
@@ -402,7 +431,75 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 14px;
+}
+
+/* 单喇叭悬停弹出音量条 */
+.yl-volume-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+
+  &:hover .yl-volume-popup {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.yl-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    border-color: #8ce0c3;
+  }
+}
+
+.yl-volume-popup {
+  position: absolute;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px);
+  width: 44px;
+  padding: 14px 8px 10px;
+  border-radius: 12px;
+  background: rgba(15, 28, 41, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.18s ease;
+  z-index: 100;
+}
+
+.yl-volume-slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  height: 96px;
+  width: 6px;
+  accent-color: #8ce0c3;
+  cursor: pointer;
+}
+
+.yl-volume-val {
+  font-size: 11px;
+  color: #94a3b8;
 }
 
 .yl-lyric-toggle {
@@ -437,14 +534,8 @@
 }
 
 @keyframes ylFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .yl-vinyl-bg {
@@ -537,12 +628,8 @@
 }
 
 @keyframes ylSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .yl-vinyl-label {
@@ -594,7 +681,6 @@
     margin: 0;
     font-size: 16px;
     color: rgba(226, 232, 240, 0.55);
-    transition: all 0.2s;
 
     &.active {
       color: #8ce0c3;
@@ -611,27 +697,55 @@
   margin-bottom: 10px;
 }
 
-/* 透明悬浮弹幕歌词条 */
+/* 全透明 + 可拖拽边框缩放的悬浮桌面歌词 */
 .yl-float-lyric {
   position: fixed;
   left: 50%;
-  bottom: 96px;
+  bottom: 92px;
   z-index: 9999;
-  min-width: 420px;
-  max-width: 82vw;
-  padding: 12px 22px 16px;
-  border-radius: 16px;
-  border: 1px solid rgba(140, 224, 195, 0.28);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  width: 560px;
+  min-width: 300px;
+  max-width: 92vw;
+  min-height: 76px;
+  padding: 10px 20px 14px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px dashed transparent;
   cursor: move;
   user-select: none;
   text-align: center;
+  resize: both;
+  overflow: hidden;
+  transition: background 0.2s, border-color 0.2s;
+
+  &.with-bg {
+    background: rgba(10, 18, 28, 0.55);
+    backdrop-filter: blur(10px);
+  }
+
+  &:hover:not(.locked) {
+    background: rgba(10, 18, 28, 0.35);
+    border-color: rgba(140, 224, 195, 0.45);
+    backdrop-filter: blur(6px);
+
+    .yl-float-toolbar {
+      opacity: 1;
+    }
+  }
 
   &.locked {
     cursor: default;
+    resize: none;
     border-color: transparent;
-    box-shadow: none;
+    background: transparent;
+
+    .yl-float-toolbar {
+      opacity: 0;
+    }
+
+    &:hover .yl-float-toolbar {
+      opacity: 0.9;
+    }
   }
 }
 
@@ -639,17 +753,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  opacity: 0.85;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  opacity: 0;
+  transition: opacity 0.2s;
 
   button {
     padding: 3px 8px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
-    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 23, 42, 0.72);
+    color: #f1f5f9;
     font-size: 12px;
     cursor: pointer;
 
@@ -661,18 +776,21 @@
 }
 
 .yl-float-meta {
-  color: #94a3b8;
+  color: #cbd5e1;
   font-size: 11px;
+  text-shadow: 0 1px 4px #000;
 }
 
 .yl-float-text {
-  font-weight: 700;
+  font-weight: 800;
   color: #8ce0c3;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  line-height: 1.35;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.95),
+    0 0 2px rgba(0, 0, 0, 0.95);
   letter-spacing: 0.5px;
 }
 
-/* 移动端自适应 */
 @media (max-width: 1024px) {
   .yl-sidebar,
   .yl-right-player {
