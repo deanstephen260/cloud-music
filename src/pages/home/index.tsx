@@ -48,7 +48,7 @@ export function Home() {
       <div className="nav-container gap-2">
         <div className="logo flex items-center gap-0 shrink-0 flex-nowrap cursor-pointer" onClick={handleLogoClick}>
           <span className="cursor-pointer"><MusicLogo size={32} fillColor="currentColor" playing={isPlaying} backgroundColor="transparent" /></span>
-          <span>云律music</span>
+          <span>云音乐</span>
         </div>
         <SearchMusic
           keyword={categoryName}
