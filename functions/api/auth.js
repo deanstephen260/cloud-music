@@ -10,20 +10,20 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ error: '请输入账号和密码' }), { status: 400, headers });
     }
 
-    // 1. 注册账号
+    // 1. 注册账号（写入 password_hash）
     if (action === 'register') {
       const exists = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
       if (exists) {
         return new Response(JSON.stringify({ error: '该账号已被注册' }), { status: 400, headers });
       }
       await env.DB.prepare(
-        'INSERT INTO users (username, password, is_vip, is_banned) VALUES (?, ?, 0, 0)'
+        'INSERT INTO users (username, password_hash, is_vip, is_banned) VALUES (?, ?, 0, 0)'
       ).bind(username, password).run();
       return new Response(JSON.stringify({ ok: true, msg: '注册成功，请登录并兑换卡密' }), { headers });
     }
 
     // 2. 登录 / 实时校验状态
-    const user = await env.DB.prepare('SELECT * FROM users WHERE username = ? AND password = ?')
+    const user = await env.DB.prepare('SELECT * FROM users WHERE username = ? AND password_hash = ?')
       .bind(username, password).first();
 
     if (!user) {
@@ -41,7 +41,6 @@ export async function onRequestPost(context) {
         return new Response(JSON.stringify({ error: '卡密无效或已被使用' }), { status: 400, headers });
       }
 
-      // 计算新的到期时间（未过期则顺延，已过期从现在算起）
       const now = Date.now();
       const currentExpire = user.vip_expire_at ? new Date(user.vip_expire_at).getTime() : 0;
       const baseTime = currentExpire > now ? currentExpire : now;
@@ -57,7 +56,7 @@ export async function onRequestPost(context) {
       return new Response(JSON.stringify({ ok: true, is_vip: true, vip_expire_at: newExpire }), { headers });
     }
 
-    // 4. 返回当前会员是否有效（以 Cloudflare 服务器时间为准）
+    // 4. 返回当前会员是否有效
     const isValidVip = user.is_vip === 1 && user.vip_expire_at && new Date(user.vip_expire_at).getTime() > Date.now();
     return new Response(JSON.stringify({
       ok: true,
