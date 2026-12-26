@@ -17,7 +17,6 @@
     </div>
 
     <div id="app" class="hidden space-y-6">
-      <!-- 1. 站点与接口设置 -->
       <section class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <h2 class="text-lg font-semibold mb-4">1. 站点与音乐源配置</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
@@ -29,7 +28,6 @@
         <button onclick="saveSettings()" class="mt-3 bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 rounded text-sm">保存配置</button>
       </section>
 
-      <!-- 2. 底部友情链接 -->
       <section class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <h2 class="text-lg font-semibold mb-4">2. 底部友情链接</h2>
         <div class="flex flex-wrap gap-2 mb-3 text-sm">
@@ -41,7 +39,6 @@
         <div id="linksList" class="space-y-2 text-sm"></div>
       </section>
 
-      <!-- 3. 批量卡密与用户管理 -->
       <section class="bg-slate-900 p-5 rounded-xl border border-slate-800">
         <h2 class="text-lg font-semibold mb-4">3. 卡密批量生成 & 用户封禁</h2>
         <div class="flex gap-2 mb-4 text-sm">
@@ -50,9 +47,225 @@
           <button onclick="genKeys()" class="bg-purple-600 hover:bg-purple-500 px-4 py-2 rounded">批量生成卡密</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <!-- 左侧：卡密列表（带全选、单选框、删除、全部删除） -->
           <div>
             <div class="flex items-center justify-between mb-2">
               <label class="flex items-center gap-2 font-medium text-slate-400 cursor-pointer select-none">
                 <input id="checkAllKeys" type="checkbox" onchange="toggleAllKeys(this.checked)" class="w-3.5 h-3.5 accent-purple-500 cursor-pointer" />
-                <span>最新卡密（前10
+                <span>最新卡密（前100条）</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button onclick="deleteSelectedKeys()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white">删除</button>
+                <button onclick="deleteAllKeys()" class="px-2 py-0.5 rounded bg-red-800 hover:bg-red-700 text-white">全部删除</button>
+              </div>
+            </div>
+            <div id="keysList" class="max-h-56 overflow-y-auto space-y-1 bg-slate-950 p-2 rounded"></div>
+          </div>
+          <div>
+            <h3 class="font-medium mb-2 text-slate-400">注册用户列表</h3>
+            <div id="usersList" class="max-h-56 overflow-y-auto space-y-1 bg-slate-950 p-2 rounded"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-slate-900 p-5 rounded-xl border border-slate-800">
+        <h2 class="text-lg font-semibold mb-4">4. 自有曲库上传（R2 存储）</h2>
+        <div class="flex flex-wrap gap-2 mb-3 text-sm">
+          <input id="t_title" placeholder="歌名" class="bg-slate-800 p-2 rounded border border-slate-700" />
+          <input id="t_artist" placeholder="歌手" class="bg-slate-800 p-2 rounded border border-slate-700" />
+          <input id="t_tag" placeholder="歌单标签" value="推荐" class="bg-slate-800 p-2 rounded border border-slate-700 w-28" />
+          <input id="t_file" type="file" accept="audio/*" class="text-xs self-center" />
+          <button onclick="uploadTrack()" class="bg-amber-600 px-4 py-2 rounded">上传音频</button>
+        </div>
+        <div id="tracksList" class="space-y-2 text-sm"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    async function api(url, opts = {}) {
+      const secret = document.getElementById('secret').value.trim();
+      const res = await fetch(url, {
+        ...opts,
+        headers: { Authorization: 'Bearer ' + secret, ...(opts.headers || {}) },
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { error: `接口返回异常 (HTTP ${res.status}): ${text.slice(0, 120)}` };
+      }
+    }
+
+    async function loadAll() {
+      try {
+        const data = await api('/api/admin/overview');
+        if (data.error) return alert(data.error);
+        document.getElementById('app').classList.remove('hidden');
+
+        document.getElementById('s_name').value = data.settings?.site_name || '';
+        document.getElementById('s_logo').value = data.settings?.logo_url || '';
+        document.getElementById('s_api').value = data.settings?.api_base_url || '';
+        document.getElementById('s_notice').value = data.settings?.notice || '';
+
+        document.getElementById('linksList').innerHTML = (data.links || []).map(l =>
+          `<div class="flex justify-between bg-slate-800 px-3 py-2 rounded">
+            <span>[${l.sort_order}] ${l.name} — <a href="${l.url}" target="_blank" class="text-blue-400">${l.url}</a></span>
+            <button onclick="delLink(${l.id})" class="text-red-400">删除</button>
+          </div>`
+        ).join('');
+
+        document.getElementById('checkAllKeys').checked = false;
+        document.getElementById('keysList').innerHTML = (data.keys || []).map(k =>
+          `<div class="flex justify-between items-center border-b border-slate-800 pb-1">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" class="key-checkbox w-3.5 h-3.5 accent-purple-500 cursor-pointer" value="${k.code}" onchange="syncCheckAll()" />
+              <span class="font-mono">${k.code} (${k.days}天)</span>
+            </label>
+            <span class="${k.is_used ? 'text-slate-500' : 'text-emerald-400'}">${k.is_used ? '已用:' + k.used_by : '未使用'}</span>
+          </div>`
+        ).join('');
+
+        document.getElementById('usersList').innerHTML = (data.users || []).map(u =>
+          `<div class="flex justify-between items-center border-b border-slate-800 pb-1">
+            <span>${u.username} ${u.is_vip ? '👑VIP' : ''} ${u.is_banned ? '<span class="text-red-400 ml-1">[已封禁]</span>' : ''}</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="deleteUser(${u.id}, '${u.username}')" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white">删除</button>
+              <button onclick="toggleBan(${u.id}, ${u.is_banned ? 0 : 1})" class="px-2 py-0.5 rounded ${u.is_banned ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-red-700 hover:bg-red-600'} text-white">
+                ${u.is_banned ? '解封' : '封禁'}
+              </button>
+            </div>
+          </div>`
+        ).join('');
+
+        document.getElementById('tracksList').innerHTML = (data.tracks || []).map(t =>
+          `<div class="flex justify-between items-center bg-slate-800 px-3 py-2 rounded">
+            <span>[${t.playlist_tag}] ${t.title} - ${t.artist}</span>
+            <div class="flex gap-3">
+              <a href="/api/public/audio/${encodeURIComponent(t.r2_key)}" target="_blank" class="text-blue-400">试听</a>
+              <button onclick="delTrack(${t.id})" class="text-red-400">删除</button>
+            </div>
+          </div>`
+        ).join('');
+      } catch (e) {
+        alert('请求失败：' + (e.message || e));
+      }
+    }
+
+    function toggleAllKeys(checked) {
+      document.querySelectorAll('.key-checkbox').forEach(cb => cb.checked = checked);
+    }
+
+    function syncCheckAll() {
+      const boxes = Array.from(document.querySelectorAll('.key-checkbox'));
+      document.getElementById('checkAllKeys').checked = boxes.length > 0 && boxes.every(cb => cb.checked);
+    }
+
+    async function deleteSelectedKeys() {
+      const codes = Array.from(document.querySelectorAll('.key-checkbox:checked')).map(cb => cb.value);
+      if (!codes.length) return alert('请先勾选要删除的卡密');
+      if (!confirm(`确定删除选中的 ${codes.length} 张卡密吗？`)) return;
+      const res = await api('/api/admin/keys/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codes }),
+      });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function deleteAllKeys() {
+      if (!confirm('确定要清空所有卡密吗？此操作不可恢复！')) return;
+      const res = await api('/api/admin/keys/delete-all', { method: 'POST' });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function deleteUser(id, username) {
+      if (!confirm(`确定删除账号「${username}」吗？删除后该账号名可重新注册。`)) return;
+      const res = await api('/api/admin/users/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function saveSettings() {
+      const res = await api('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          site_name: document.getElementById('s_name').value,
+          logo_url: document.getElementById('s_logo').value,
+          api_base_url: document.getElementById('s_api').value,
+          notice: document.getElementById('s_notice').value,
+        }),
+      });
+      alert(res.error || '已保存');
+    }
+
+    async function addLink() {
+      const res = await api('/api/admin/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('l_name').value,
+          url: document.getElementById('l_url').value,
+          sort_order: document.getElementById('l_sort').value,
+        }),
+      });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function delLink(id) {
+      const res = await api('/api/admin/links/' + id, { method: 'DELETE' });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function genKeys() {
+      const res = await api('/api/admin/keys/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          count: document.getElementById('k_count').value,
+          days: document.getElementById('k_days').value,
+        }),
+      });
+      if (res.error) return alert(res.error);
+      alert('成功生成 ' + res.codes.length + ' 张卡密');
+      loadAll();
+    }
+
+    async function toggleBan(id, is_banned) {
+      const res = await api('/api/admin/users/ban', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, is_banned }),
+      });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+
+    async function uploadTrack() {
+      const fd = new FormData();
+      fd.append('title', document.getElementById('t_title').value);
+      fd.append('artist', document.getElementById('t_artist').value);
+      fd.append('playlist_tag', document.getElementById('t_tag').value);
+      fd.append('file', document.getElementById('t_file').files[0]);
+      const res = await api('/api/admin/tracks/upload', { method: 'POST', body: fd });
+      if (res.error) return alert(res.error);
+      alert('上传成功');
+      loadAll();
+    }
+
+    async function delTrack(id) {
+      const res = await api('/api/admin/tracks/' + id, { method: 'DELETE' });
+      if (res.error) return alert(res.error);
+      loadAll();
+    }
+  </script>
+</body>
+</html>
