@@ -1,136 +1,133 @@
-(function () {
-  const STORAGE_KEY = 'cm_user_auth';
-  const hasSavedAuth = !!localStorage.getItem(STORAGE_KEY);
-
-  // 创建全屏拦截遮罩（本地已有登录记录时默认隐藏，避免刷新闪屏）
-  const overlay = document.createElement('div');
-  overlay.id = 'cm-auth-overlay';
-  overlay.style.cssText = `
-    position: fixed; inset: 0; z-index: 999999;
-    background: rgba(10, 14, 23, 0.96); backdrop-filter: blur(12px);
-    display: ${hasSavedAuth ? 'none' : 'flex'}; align-items: center; justify-content: center;
-    font-family: system-ui, -apple-system, sans-serif; color: #fff;
+(() => {
+  const css = document.createElement('style');
+  css.textContent = `
+  #tjt-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:14px 4vw;background:#101c29;color:#eef7ff;font:15px system-ui;border-bottom:1px solid #33505b}
+  #tjt-bar strong{font-size:19px;margin-right:auto;color:#9de8cf}
+  .tjt-dialog{background:#142332;color:#eef7ff;border:1px solid #375662;border-radius:18px;padding:24px;width:min(420px,90vw);max-height:85vh;overflow:auto;font:15px system-ui;box-sizing:border-box}
+  .tjt-dialog::backdrop{background:#071019df;backdrop-filter:blur(8px)}
+  .tjt-dialog input{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:12px;background:#0b1825;color:white;border:1px solid #486274;border-radius:9px}
+  .tjt-dialog button,#tjt-bar button{background:#193a45;color:#effcff;border:1px solid #527682;border-radius:9px;padding:9px 13px;cursor:pointer}
+  .tjt-dialog button[type=submit]{background:#91e2c8;color:#0d2630;font-weight:700}
+  .tjt-actions{display:flex;gap:10px;flex-wrap:wrap}
+  #tjt-catalog{width:min(780px,92vw)}
+  #tjt-results li{padding:12px 0;border-bottom:1px solid #365262;display:flex;gap:12px;justify-content:space-between}
+  #tjt-results a{color:#9de8cf;flex-shrink:0}
+  #tjt-error{color:#ffc5ad;min-height:20px}
   `;
-
-  overlay.innerHTML = `
-    <div style="width: 360px; max-width: 90vw; background: #161d2f; padding: 28px; border-radius: 14px; border: 1px solid #2a3550; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
-      <h2 id="cm-title" style="margin: 0 0 6px; font-size: 20px; text-align: center;">会员登录 / 卡密激活</h2>
-      <p id="cm-desc" style="margin: 0 0 20px; font-size: 13px; color: #94a3b8; text-align: center;">请登录并激活卡密后使用完整听歌功能</p>
-      <div id="cm-err" style="display:none; background:#7f1d1d; color:#fecaca; padding:8px 12px; border-radius:6px; font-size:13px; margin-bottom:14px;"></div>
-
-      <div id="cm-login-box">
-        <input id="cm-user" placeholder="输入账号" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <input id="cm-pass" type="password" placeholder="输入密码" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:16px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <div style="display:flex; gap:10px;">
-          <button id="cm-btn-login" style="flex:1;padding:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">登录</button>
-          <button id="cm-btn-reg" style="flex:1;padding:10px;border:1px solid #475569;border-radius:8px;background:transparent;color:#e2e8f0;cursor:pointer;">注册新账号</button>
-        </div>
-      </div>
-
-      <div id="cm-redeem-box" style="display:none;">
-        <input id="cm-code" placeholder="输入卡密激活会员" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;outline:none;">
-        <button id="cm-btn-redeem" style="width:100%;padding:10px;border:none;border-radius:8px;background:#7c3aed;color:#fff;font-weight:600;cursor:pointer;margin-bottom:10px;">立即兑换卡密</button>
-        <button id="cm-btn-logout" style="width:100%;padding:8px;border:none;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;">切换账号</button>
-      </div>
-    </div>
-  `;
-
-  document.body.appendChild(overlay);
-
-  const showErr = (msg) => {
-    const el = document.getElementById('cm-err');
-    el.textContent = msg;
-    el.style.display = msg ? 'block' : 'none';
-  };
-
-  const pauseAllAudio = () => {
-    document.querySelectorAll('audio, video').forEach((el) => el.pause());
-  };
-
-  const lockToRedeem = (msg) => {
-    pauseAllAudio();
-    overlay.style.display = 'flex';
-    document.getElementById('cm-login-box').style.display = 'none';
-    document.getElementById('cm-redeem-box').style.display = 'block';
-    document.getElementById('cm-desc').textContent = msg || '您的会员尚未激活或已到期，请输入卡密续费';
-  };
-
-  const apiCall = async (payload) => {
-    const res = await fetch('/api/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || '请求失败');
-    return data;
-  };
-
-  const verifySession = async () => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) {
-      pauseAllAudio();
-      overlay.style.display = 'flex';
-      return;
-    }
+  document.head.append(css);
+  document.body.insertAdjacentHTML('afterbegin', `
+  <header id="tjt-bar"><strong>♫ 团结云音乐</strong><button id="tjt-search">扩展搜歌</button><button id="tjt-account">登录</button></header>
+  <dialog class="tjt-dialog" id="tjt-auth">
+    <form id="tjt-form"><h2 id="tjt-title">会员登录</h2>
+    <p id="tjt-error" role="status"></p>
+    <input name="username" required maxlength="64" autocomplete="username" placeholder="账号" aria-label="账号">
+    <input name="password" required maxlength="256" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码">
+    <div id="tjt-code-wrap" hidden><input name="code" maxlength="128" placeholder="卡密" aria-label="卡密"></div>
+    <div class="tjt-actions"><button type="submit" id="tjt-submit">登录</button><button type="button" id="tjt-switch">注册</button><button type="button" id="tjt-close" hidden>返回播放器</button></div>
+    </form>
+  </dialog>
+  <dialog class="tjt-dialog" id="tjt-catalog">
+    <h2>扩展搜歌</h2><form id="tjt-query"><input name="q" required maxlength="100" placeholder="歌名、歌手或专辑" aria-label="搜索曲目"><div class="tjt-actions"><button type="submit">搜索</button><button type="button" id="tjt-search-close">关闭</button></div></form>
+    <p id="tjt-search-status" role="status">来自 Apple 曲目目录。点击结果打开来源页。</p><ol id="tjt-results"></ol>
+  </dialog>`);
+  const find = id => document.getElementById('tjt-' + id);
+  const form = find('form'), auth = find('auth'), catalog = find('catalog');
+  const code = form.elements.code;
+  let mode = 'login', active = null, credentials = null, requestId = 0;
+  function setMode(next, message = '') {
+    mode = next;
+    find('title').textContent = {login:'会员登录',register:'注册并激活',redeem:'会员续期'}[next];
+    find('submit').textContent = {login:'登录',register:'注册',redeem:'确认续期'}[next];
+    find('switch').textContent = next === 'login' ? '注册' : '返回登录';
+    form.elements.password.autocomplete = next === 'register' ? 'new-password' : 'current-password';
+    find('code-wrap').hidden = next === 'login';
+    code.required = next !== 'login';
+    if (!code.required) code.value = '';
+    find('error').textContent = message;
+    find('close').hidden = !active;
+  }
+  async function call(payload) {
+    const response = await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || '服务器暂时不可用');
+    return result;
+  }
+  function accept(result, payload) {
+    active = result.username || payload.username;
+    credentials = { username:payload.username, password:payload.password };
+    find('account').textContent = active + ' · 切换账号';
+    form.reset();
+    auth.close();
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = find('submit');
+    if (submit.disabled) return;
+    const payload = { action:mode, username:form.elements.username.value.trim(), password:form.elements.password.value, code:code.value.trim() };
+    submit.disabled = true;
+    find('switch').disabled = true;
     try {
-      const { username, password } = JSON.parse(saved);
-      const data = await apiCall({ action: 'login', username, password });
-      if (data.is_vip) {
-        overlay.style.display = 'none';
-      } else {
-        lockToRedeem(`账号 ${username} 会员已到期，请输入卡密激活`);
+      const result = await call(payload);
+      if (result.is_vip) accept(result,payload);
+      else setMode('redeem','此账号的会员未激活或已到期，请在下方填入卡密。');
+    } catch (error) { find('error').textContent = error.message; }
+    finally { submit.disabled = false; find('switch').disabled = false; }
+  });
+  function openAuth() {
+    document.querySelectorAll('audio,video').forEach(media => media.pause());
+    form.reset();
+    setMode('login');
+    if (!auth.open) auth.showModal();
+  }
+  find('switch').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
+  find('account').onclick = openAuth;
+  find('close').onclick = () => auth.close();
+  auth.addEventListener('cancel', event => { if (!active) event.preventDefault(); });
+  find('search').onclick = () => catalog.showModal();
+  find('search-close').onclick = () => catalog.close();
+  find('query').onsubmit = async event => {
+    event.preventDefault();
+    const q = event.currentTarget.elements.q.value.trim();
+    if (!q) return;
+    const id = ++requestId, status = find('search-status'), list = find('results');
+    list.replaceChildren();
+    status.textContent = '正在搜索曲目目录…';
+    try {
+      const response = await fetch('/api/auth?q=' + encodeURIComponent(q));
+      if (!response.ok) throw new Error();
+      const { tracks } = await response.json();
+      if (id !== requestId) return;
+      status.textContent = tracks.length ? '找到 ' + tracks.length + ' 首曲目 · Apple 曲目目录' : '没有找到相关曲目，可尝试歌名加歌手。';
+      for (const track of tracks) {
+        const row = document.createElement('li'), title = document.createElement('span'), link = document.createElement('a');
+        title.textContent = track.title + ' · ' + track.artist;
+        link.href = track.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '前往来源';
+        row.append(title,link);
+        list.append(row);
       }
-    } catch (e) {
-      localStorage.removeItem(STORAGE_KEY);
-      pauseAllAudio();
-      overlay.style.display = 'flex';
-      showErr(e.message);
-    }
+    } catch { if (id === requestId) status.textContent = '曲目目录暂时不可用，请稍后重试。'; }
   };
-
-  document.getElementById('cm-btn-login').onclick = async () => {
-    showErr('');
-    const username = document.getElementById('cm-user').value.trim();
-    const password = document.getElementById('cm-pass').value.trim();
+  let old;
+  try { old = JSON.parse(localStorage.getItem('cm_user_auth') || 'null'); localStorage.removeItem('cm_user_auth'); } catch {}
+  openAuth();
+  if (old?.username && old?.password) {
+    form.elements.username.value = old.username;
+    form.elements.password.value = old.password;
+  }
+  setInterval(async () => {
+    const current = credentials;
+    if (!current || auth.open) return;
     try {
-      const data = await apiCall({ action: 'login', username, password });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, password }));
-      if (data.is_vip) {
-        location.reload(); // 登录成功自动刷新，确保搜索与播放组件完全就绪
-      } else {
-        lockToRedeem(`账号 ${username} 未开通会员，请输入卡密激活`);
+      const result = await call({...current,action:'login'});
+      if (!result.is_vip && current === credentials) {
+        active = credentials = null;
+        openAuth();
+        form.elements.username.value = current.username;
+        setMode('redeem','会员已到期，请填写账号、密码和卡密。');
       }
-    } catch (e) { showErr(e.message); }
-  };
-
-  document.getElementById('cm-btn-reg').onclick = async () => {
-    showErr('');
-    const username = document.getElementById('cm-user').value.trim();
-    const password = document.getElementById('cm-pass').value.trim();
-    try {
-      await apiCall({ action: 'register', username, password });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, password }));
-      lockToRedeem(`注册成功！请输入卡密激活账号 ${username}`);
-    } catch (e) { showErr(e.message); }
-  };
-
-  document.getElementById('cm-btn-redeem').onclick = async () => {
-    showErr('');
-    const code = document.getElementById('cm-code').value.trim();
-    const { username, password } = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    try {
-      await apiCall({ action: 'redeem', username, password, code });
-      location.reload(); // 兑换成功自动刷新，进去直接就能听歌和搜索
-    } catch (e) { showErr(e.message); }
-  };
-
-  document.getElementById('cm-btn-logout').onclick = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    location.reload();
-  };
-
-  // 页面加载时静默校验，之后每 60 秒自动核验一次到期/封禁状态
-  verifySession();
-  setInterval(verifySession, 60000);
+    } catch { /* Allow retries when connectivity is interrupted. */ }
+  },60000);
 })();
