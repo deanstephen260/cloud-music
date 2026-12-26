@@ -55,36 +55,16 @@
 
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons.svg" />
     
-  <style>
-  html body {background:#0b1721;color:#dbe8ee}
-  #tjt-bar {position:fixed;inset:0 0 auto;height:62px;box-sizing:border-box}
-  #root .main-container {width:min(1560px,100%);max-width:none;height:calc(100dvh - 76px);max-height:none;margin:70px auto 0;padding:18px 22px;border-radius:16px;background:#101e2b;border:1px solid #29424f}
-  #root .nav-container {padding:2px 0 12px;border-bottom:1px solid #29424f}
-  #root .logo {color:#9de8cf}
-  #root .content-container {gap:14px}
-  #root .content-section {width:245px;overflow:auto;background:#152734;padding:15px;border:1px solid #284553;border-radius:12px}
-  #root .playlist-section {width:34%;min-width:285px;background:#11232e;padding:12px;border:1px solid #284553;border-radius:12px}
-  #root .current-cover {border-radius:14px;border:2px solid #385967}
-  #root .control-btn {color:#e7f2f7;background:#294452}
-  #root .control-btn.play-btn {color:#082c28;background:#9de8cf}
-  @media(max-width:760px) {
-    #root .main-container {padding:12px;height:auto;min-height:calc(100dvh - 70px);overflow:visible}
-    #root .content-container {height:auto;flex-wrap:wrap;overflow:visible}
-    #root .content-section,#root .playlist-section {width:100%;min-width:0;max-height:45dvh}
-  }
-</style>
+  
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#102b33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="云律music">
+
 <style>
-  html,body,#root{height:auto!important;min-height:100dvh;overflow-x:hidden!important;overflow-y:auto!important}
-  #tjt-bar{display:none!important}
-  dialog.tjt-dialog[open]{position:fixed;inset:0;margin:auto;height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overscroll-behavior:contain}
-  .tjt-dialog [hidden]{display:none!important}
-  #root .main-container{margin:0!important;width:100%;max-width:none;height:auto;min-height:100dvh;border-radius:0;border:0}
-  #root .content-container{height:auto;min-height:calc(100dvh - 90px)}
-  #root .content-section,#root .playlist-section{min-height:0}
+#tjt-bar{display:none!important}
+dialog.tjt-dialog[open]{position:fixed;inset:0;margin:auto;height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overscroll-behavior:contain}
+.tjt-dialog [hidden]{display:none!important}
 </style>
 </head>
   <body>
