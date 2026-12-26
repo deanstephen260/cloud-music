@@ -80,6 +80,8 @@
 <style>
   html,body,#root{height:auto!important;min-height:100dvh;overflow-x:hidden!important;overflow-y:auto!important}
   #tjt-bar{display:none!important}
+  dialog.tjt-dialog[open]{position:fixed;inset:0;margin:auto;height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);overscroll-behavior:contain}
+  .tjt-dialog [hidden]{display:none!important}
   #root .main-container{margin:0!important;width:100%;max-width:none;height:auto;min-height:100dvh;border-radius:0;border:0}
   #root .content-container{height:auto;min-height:calc(100dvh - 90px)}
   #root .content-section,#root .playlist-section{min-height:0}
