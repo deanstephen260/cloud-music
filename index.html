@@ -73,9 +73,132 @@
     #root .content-section,#root .playlist-section {width:100%;min-width:0;max-height:45dvh}
   }
 </style>
-</head>
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#102b33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="云律music">
+<style>
+#tjt-discover{max-width:1380px;margin:76px auto 10px;padding:0 22px;color:#e8f5f2;font-family:system-ui}
+#tjt-banner{position:relative;min-height:200px;aspect-ratio:4/1;isolation:isolate;background:linear-gradient(115deg,#12383f,#215c50,#a66f51);border-radius:18px;overflow:hidden;display:grid;align-content:end;padding:24px}
+#tjt-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#tjt-banner:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0a2026df,transparent 85%);z-index:-1}
+#tjt-banner h1{font-size:clamp(24px,4vw,44px);font-weight:750}
+#tjt-discover button,#tjt-discover a{color:#c7f9e9}
+#tjt-banner-nav{display:flex;gap:12px}
+#tjt-recs,#tjt-tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#tjt-recs a,#tjt-tools button{border:1px solid #466e70;background:#193740;padding:8px 12px;border-radius:8px}
+#tjt-recs img{width:40px;height:40px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle;display:inline-block}
+html,body,#root{overflow:auto!important;height:auto!important}
+#root .main-container{margin:0 auto!important}
+#tjt-lyric-strip{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;z-index:80;text-align:center;background:#102b33f0;color:white;padding:12px}
+@media(max-width:760px){#tjt-discover{padding:0 12px}#tjt-banner{min-height:168px;padding:16px}}
+</style></head>
   <body>
-    <div id="root"></div>
+    <section id="tjt-discover" aria-label="发现音乐">
+  <div id="tjt-banner"><img id="tjt-hero-image" alt="" hidden><h1 id="tjt-hero-title">发现音乐</h1>
+  <a id="tjt-hero-link" hidden target="_blank" rel="noopener noreferrer">查看推荐</a>
+  <div id="tjt-banner-nav" hidden><button type="button" id="tjt-prev" aria-label="上一张">‹</button><span id="tjt-slide-status"></span><button type="button" id="tjt-next" aria-label="下一张">›</button></div></div>
+  <div id="tjt-tools"><button id="tjt-install">安装应用</button><button id="tjt-lyrics">桌面歌词</button><button id="tjt-import">保存外部歌单</button></div>
+  <p id="tjt-install-info" role="status" hidden></p>
+  <div id="tjt-recs" aria-label="推荐和已保存歌单"></div>
+</section>
+<div id="tjt-lyric-strip" hidden></div>
+<dialog id="tjt-import-dialog" class="tjt-dialog">
+<form id="tjt-import-form"><h2>保存外部歌单</h2><input name="url" required type="url" placeholder="粘贴网易云或 QQ 音乐歌单链接" aria-label="歌单链接"><input name="title" maxlength="80" placeholder="歌单名称" aria-label="歌单名称"><p id="tjt-import-error" role="status"></p><div class="tjt-actions"><button type="submit">保存链接</button><button type="button" id="tjt-import-close">关闭</button></div></form>
+</dialog>
+<script>
+(() => {
+  const byId = id => document.getElementById('tjt-' + id);
+  const key = 'tjt.savedPlaylists';
+  let saved = [];
+  try { saved=JSON.parse(localStorage.getItem(key)||'[]'); } catch {}
+  if(!Array.isArray(saved))saved=[];
+  let bannerIndex=0, banners=[], playlists=[], promptEvent, lyricTimer, lyricWindow;
+  function renderLists() {
+    byId('recs').replaceChildren();
+    for (const row of [...playlists,...saved]) {
+      const link=document.createElement('a');
+      link.href=row.url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      if(row.image) {
+        const image=document.createElement('img');
+        image.src=row.image; image.alt=''; image.loading='lazy';link.append(image);
+      }
+      link.append(document.createTextNode(row.title));
+      byId('recs').append(link);
+    }
+  }
+  function showBanner() {
+    const row=banners[bannerIndex];
+    const image=byId('hero-image'),link=byId('hero-link');
+    byId('hero-title').textContent=row?.title||'发现音乐';
+    image.hidden=!row;
+    if(row)image.src=row.image;
+    link.hidden=!row?.url;
+    if(row?.url)link.href=row.url;
+    byId('banner-nav').hidden=banners.length<2;
+    byId('slide-status').textContent=(bannerIndex+1)+' / '+banners.length;
+  }
+  function step(delta){if(banners.length>1){bannerIndex=(bannerIndex+delta+banners.length)%banners.length;showBanner();}}
+  byId('prev').onclick=()=>step(-1);
+  byId('next').onclick=()=>step(1);
+  setInterval(()=>{if(!document.hidden&&!byId('banner').matches(':hover,:focus-within')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)step(1);},7000);
+  async function refresh() {
+    try {
+      const res=await fetch('/api/discovery',{cache:'no-store'});
+      if(!res.ok)return;
+      const data=await res.json();
+      if(!Array.isArray(data.banners)||!Array.isArray(data.playlists))return;
+      banners=data.banners; playlists=data.playlists;
+      bannerIndex=bannerIndex%banners.length||0;
+      showBanner();renderLists();
+    } catch {}
+  }
+  refresh();renderLists();
+  setInterval(()=>{if(!document.hidden)refresh();},60000);
+  addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;});
+  byId('install').onclick=async()=>{
+    if(promptEvent){const pending=promptEvent;promptEvent=null;await pending.prompt();return;}
+    const info=byId('install-info');info.hidden=!info.hidden;
+    info.textContent='苹果 Safari：点分享，再点「添加到主屏幕」。电脑或安卓：在浏览器菜单选择「安装应用」或「添加到主屏幕」。';
+  };
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/app-sw.js').catch(()=>{});
+  byId('import').onclick=()=>byId('import-dialog').showModal();
+  byId('import-close').onclick=()=>byId('import-dialog').close();
+  byId('import-form').onsubmit=event=>{
+    event.preventDefault();
+    const fields=event.currentTarget.elements,error=byId('import-error');
+    try {
+      const url=new URL(fields.url.value);
+      if(url.protocol!=='https:'||!['music.163.com','y.qq.com'].includes(url.hostname))throw Error('请输入网易云或 QQ 音乐的 HTTPS 歌单地址');
+      if(!/playlist|playsquare|taoge/i.test(url.pathname+url.hash))throw Error('该网址不是歌单页面');
+      const row={url:url.href,title:fields.title.value.trim()||'外部歌单'};
+      const next=[row,...saved.filter(item=>item.url!==row.url)].slice(0,100);
+      localStorage.setItem(key,JSON.stringify(next));saved=next;renderLists();
+      event.currentTarget.reset();error.textContent='';byId('import-dialog').close();
+    } catch(issue){error.textContent=issue.message;}
+  };
+  const lyric=()=>document.querySelector('.lyrics-container .active,.lyrics-container [aria-current="true"],.lyrics-container [class*="lyric-active"]')?.textContent?.trim()||'暂无同步歌词';
+  byId('lyrics').onclick=async()=>{
+    if(lyricWindow&&!lyricWindow.closed){lyricWindow.close();return;}
+    clearInterval(lyricTimer);
+    const strip=byId('lyric-strip');
+    if(!strip.hidden){strip.hidden=true;return;}
+    let output=strip;
+    if(window.documentPictureInPicture){
+      try {
+        lyricWindow=await window.documentPictureInPicture.requestWindow({width:580,height:115});
+        output=lyricWindow.document.body;
+        Object.assign(output.style,{background:'#142b34',color:'#ccfdf0',font:'600 22px system-ui',textAlign:'center',padding:'18px'});
+        lyricWindow.addEventListener('pagehide',()=>clearInterval(lyricTimer),{once:true});
+      } catch {strip.hidden=false;}
+    } else strip.hidden=false;
+    output.textContent=lyric();
+    lyricTimer=setInterval(()=>{const line=lyric();if(output.textContent!==line)output.textContent=line;},250);
+  };
+})();
+</script><div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
  <footer id="cm-footer" style="text-align:center;padding:16px 12px;font-size:12px;color:#888;border-top:1px solid rgba(128,128,128,0.15);margin-top:24px;">
   <div id="cm-notice" style="margin-bottom:8px;"></div>
