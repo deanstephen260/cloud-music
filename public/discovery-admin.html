@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>云律music · 首页管理</title>
+<style>
+body{margin:24px auto;padding:0 16px;max-width:760px;background:#10212e;color:#ecf7fa;font:16px system-ui}
+input,textarea,button{font:inherit;padding:10px;margin:6px 0;border:1px solid #4a7381;border-radius:8px;background:#172f40;color:#ecf7fa}textarea,input:not([type=file]){width:100%;box-sizing:border-box}
+label{display:block;margin:12px 0}button{cursor:pointer;background:#234953}a{color:#92ead2}output{display:block}
+</style>
+<p><a href="/admin.html">返回原管理后台</a></p>
+<label>管理员密码 <input id="cm-recs-secret" type="password" autocomplete="current-password"></label>
+<section class="max-w-6xl mx-auto p-5">
+  <h2 class="text-xl font-bold">首页轮播与推荐歌单</h2>
+  <p>每行填写标题 | 图片地址 | 跳转地址，按行排序。上传图片后会得到可用地址。</p>
+  <input type="file" id="cm-picture" accept="image/jpeg,image/png,image/webp">
+  <button type="button" id="cm-upload-banner">上传图片</button>
+  <output id="cm-banner-status" aria-live="polite"></output>
+  <label class="block mt-4">图片地址 <input id="cm-picture-url" readonly class="w-full bg-slate-800 p-2"></label>
+  <label class="block mt-4">轮播 <textarea id="cm-banners" rows="5" class="w-full bg-slate-800 p-2"></textarea></label>
+  <label class="block mt-4">推荐歌单 <textarea id="cm-playlists" rows="6" class="w-full bg-slate-800 p-2"></textarea></label>
+  <button type="button" id="cm-load-recs">读取当前设置</button>
+  <button type="button" id="cm-save-recs">保存首页设置</button>
+</section>
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const status = byId('cm-banner-status');
+  async function api(url,options) {
+    const password=byId('cm-recs-secret').value;
+    if(!password)throw Error('请填写管理员密码');
+    const response=await fetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+password}});
+    return response.json();
+  }
+  const run = async work => {
+    try { status.textContent='处理中…'; await work(); }
+    catch (error) { status.textContent=error.message || '操作失败'; }
+  };
+  byId('cm-upload-banner').onclick = () => run(async () => {
+    const image = byId('cm-picture').files[0];
+    if (!image) throw Error('请先选择图片');
+    const body = new FormData();
+    body.append('image',image);
+    const result = await api('/api/discovery?banner=upload',{method:'POST',body});
+    if (result.error) throw Error(result.error);
+    byId('cm-picture-url').value = result.image;
+    status.textContent='图片已上传。将地址填到轮播或歌单对应行后保存。';
+  });
+  const fields = { banners:'cm-banners', playlists:'cm-playlists' };
+  async function loadRecommendations() {
+    const response = await fetch('/api/discovery',{cache:'no-store'});
+    if (!response.ok) throw Error('读取失败');
+    const data = await response.json();
+    for(const [key,id] of Object.entries(fields)) {
+      byId(id).value=data[key].map(row=>[row.title,row.image,row.url].join(' | ')).join('\n');
+    }
+    status.textContent='已读取当前设置';
+  }
+  byId('cm-load-recs').onclick=()=>run(loadRecommendations);
+  byId('cm-save-recs').onclick=()=>run(async()=>{
+    const data={};
+    for(const [key,id] of Object.entries(fields)) {
+      data[key]=byId(id).value.split('\n').filter(row=>row.trim()).map(row=>{
+        const [title,image,url]=row.split('|').map(value=>value.trim());
+        return {title,image,url};
+      });
+    }
+    const result=await api('/api/discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    if(result.error)throw Error(result.error);
+    status.textContent='已保存并发布到首页';
+  });
+})();
+</script>
+
+</html>
