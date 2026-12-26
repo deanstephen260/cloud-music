@@ -1,6 +1,7 @@
 const json = (data, status = 200) => Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 
 export async function onRequestGet({request,env}) {
+  const method = request.method;
   const path = '/public/' + (new URL(request.url).searchParams.has('banner') ? 'banner/' + new URL(request.url).searchParams.get('banner') : 'recommendations');
   try {
   if (path === '/public/recommendations' && method === 'GET') {
@@ -26,6 +27,7 @@ export async function onRequestGet({request,env}) {
 }
 
 export async function onRequestPost({request,env}) {
+  const method = request.method;
   if (!env.ADMIN_SECRET || request.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_SECRET) {
     return json({error:'管理员密码错误或未配置'},401);
   }
