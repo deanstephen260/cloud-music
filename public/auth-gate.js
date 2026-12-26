@@ -1,6 +1,15 @@
 (function () {
   const STORAGE_KEY = 'cm_user_auth';
-  const hasSavedAuth = !!localStorage.getItem(STORAGE_KEY);
+
+  const getSavedAuth = () => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  };
+
+  const hasSavedAuth = !!getSavedAuth();
 
   const overlay = document.createElement('div');
   overlay.id = 'cm-auth-overlay';
@@ -73,4 +82,106 @@
 
   const switchView = (view, tip) => {
     showErr('');
-    document.getElementById('cm-login-box').style.display = view === 'login
+    document.getElementById('cm-login-box').style.display = view === 'login' ? 'block' : 'none';
+    document.getElementById('cm-reg-box').style.display = view === 'reg' ? 'block' : 'none';
+    document.getElementById('cm-renew-box').style.display = view === 'renew' ? 'block' : 'none';
+    const titleMap = { login: '会员登录', reg: '注册并激活', renew: '会员续费' };
+    document.getElementById('cm-title').textContent = titleMap[view] || '会员登录';
+    if (tip) document.getElementById('cm-renew-tip').textContent = tip;
+    overlay.style.display = 'flex';
+  };
+
+  document.getElementById('cm-go-reg').onclick = () => switchView('reg');
+  document.getElementById('cm-go-login').onclick = () => switchView('login');
+  document.getElementById('cm-btn-logout').onclick = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    switchView('login');
+  };
+
+  const postJson = async (url, body) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      throw new Error(data.error || data.message || '请求失败，请重试');
+    }
+    return data;
+  };
+
+  // 登录
+  document.getElementById('cm-btn-login').onclick = async () => {
+    const username = document.getElementById('cm-login-user').value.trim();
+    const password = document.getElementById('cm-login-pass').value.trim();
+    if (!username || !password) return showErr('请输入账号和密码');
+    showErr('');
+    try {
+      const data = await postJson('/api/auth/login', { username, password });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, token: data.token || '', expiresAt: data.expiresAt || '' }));
+      overlay.style.display = 'none';
+      location.reload();
+    } catch (e) {
+      if (String(e.message).includes('到期') || String(e.message).includes('过期')) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ username }));
+        switchView('renew', e.message);
+      } else {
+        showErr(e.message);
+      }
+    }
+  };
+
+  // 注册并激活卡密
+  document.getElementById('cm-btn-reg').onclick = async () => {
+    const username = document.getElementById('cm-reg-user').value.trim();
+    const password = document.getElementById('cm-reg-pass').value.trim();
+    const code = document.getElementById('cm-reg-code').value.trim();
+    if (!username || !password || !code) return showErr('请填写完整账号、密码和卡密');
+    showErr('');
+    try {
+      const data = await postJson('/api/auth/register', { username, password, code, cardCode: code });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ username, token: data.token || '', expiresAt: data.expiresAt || '' }));
+      overlay.style.display = 'none';
+      location.reload();
+    } catch (e) {
+      showErr(e.message);
+    }
+  };
+
+  // 到期续费
+  document.getElementById('cm-btn-renew').onclick = async () => {
+    const code = document.getElementById('cm-renew-code').value.trim();
+    const saved = getSavedAuth() || {};
+    if (!code) return showErr('请输入新卡密');
+    showErr('');
+    try {
+      const data = await postJson('/api/auth/renew', { username: saved.username, code, cardCode: code });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, token: data.token || saved.token || '', expiresAt: data.expiresAt || '' }));
+      overlay.style.display = 'none';
+      location.reload();
+    } catch (e) {
+      showErr(e.message);
+    }
+  };
+
+  // 已登录时静默校验状态
+  if (hasSavedAuth) {
+    const saved = getSavedAuth();
+    fetch('/api/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: saved?.username, token: saved?.token }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.expired) {
+          switchView('renew', '会员已到期，请输入新卡密续费');
+        } else if (data && data.valid === false) {
+          localStorage.removeItem(STORAGE_KEY);
+          switchView('login');
+        }
+      })
+      .catch(() => {});
+  }
+})();
