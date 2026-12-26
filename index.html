@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="manifest.type" content="browser_action" />
 
-    <title>云音乐 · Cloud Music - 在线听音乐播放器</title>
+    <title>云律music - 在线听音乐播放器</title>
     <meta
       name="description"
       content="云音乐是一款免费在线听音乐播放器，支持搜索歌曲、歌手与专辑，同步歌词、播放列表和收藏。歌曲来源于歌曲宝（gequbao.cc），仅供个人娱乐体验。"
@@ -17,14 +17,14 @@
     <meta name="author" content="KianRuan" />
     <meta name="robots" content="index, follow" />
     <meta name="googlebot" content="index, follow" />
-    <link rel="canonical" href="https://kian-ruan.github.io/cloud-music/" />
+    <link rel="canonical" href="https://music.tuanjietun.cv/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:site_name" content="云音乐 · Cloud Music" />
+    <meta property="og:site_name" content="云律music" />
     <meta
       property="og:title"
-      content="云音乐 · Cloud Music - 在线听音乐播放器"
+      content="云律music - 在线听音乐播放器"
     />
     <meta
       property="og:description"
@@ -32,17 +32,17 @@
     />
     <meta
       property="og:url"
-      content="https://kian-ruan.github.io/cloud-music/"
+      content="https://music.tuanjietun.cv/"
     />
     <meta
       property="og:image"
-      content="https://kian-ruan.github.io/cloud-music/og-image.png"
+      content="https://music.tuanjietun.cv/og-image.png"
     />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="云音乐 · Cloud Music - 在线听音乐播放器"
+      content="云律music - 在线听音乐播放器"
     />
     <meta
       name="twitter:description"
@@ -50,19 +50,11 @@
     />
     <meta
       name="twitter:image"
-      content="https://kian-ruan.github.io/cloud-music/og-image.png"
+      content="https://music.tuanjietun.cv/og-image.png"
     />
 
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons.svg" />
-    <script>
-      var _hmt = _hmt || [];
-      (function () {
-        var hm = document.createElement("script");
-        hm.src = "https://hm.baidu.com/hm.js?db46bceae66f1c579a48fb3f90b37a90";
-        var s = document.getElementsByTagName("script")[0];
-        s.parentNode.insertBefore(hm, s);
-      })();
-    </script>
+    
   <style>
   html body {background:#0b1721;color:#dbe8ee}
   #tjt-bar {position:fixed;inset:0 0 auto;height:62px;box-sizing:border-box}
@@ -90,17 +82,20 @@
   <div id="cm-links" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;"></div>
 </footer>
 <script>
-  fetch('/api/public/config')
-    .then(r => r.json())
-    .then(data => {
-      if (data.settings?.site_name) document.title = data.settings.site_name;
-      if (data.settings?.notice) document.getElementById('cm-notice').textContent = data.settings.notice;
-      if (data.links?.length) {
-        document.getElementById('cm-links').innerHTML =
-          '<span>友情链接：</span>' +
-          data.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${l.name}</a>`).join('');
-      }
-    }).catch(() => {});
+fetch('/api/public/config').then(response=>response.json()).then(data=>{
+  document.getElementById('cm-notice').textContent=data.settings?.notice||'';
+  const links=document.getElementById('cm-links');
+  for(const row of data.links||[]){
+    try{
+      const url=new URL(row.url);
+      if(!['https:','http:'].includes(url.protocol))continue;
+      const link=document.createElement('a');
+      link.href=url.href;link.textContent=row.name;
+      link.target='_blank';link.rel='noopener noreferrer';
+      links.append(link);
+    }catch{}
+  }
+}).catch(()=>{});
 </script> 
     <script src="/auth-gate.js?v=3"></script>
   </body>
