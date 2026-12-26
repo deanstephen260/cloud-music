@@ -82,6 +82,9 @@
 #tjt-banner{position:relative;min-height:200px;aspect-ratio:4/1;isolation:isolate;background:linear-gradient(115deg,#12383f,#215c50,#a66f51);border-radius:18px;overflow:hidden;display:grid;align-content:end;padding:24px}
 #tjt-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 #tjt-banner:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0a2026df,transparent 85%);z-index:-1}
+#tjt-banner:not(:has(img:not([hidden])))::before{content:'';position:absolute;z-index:-1;right:9%;top:50%;width:clamp(118px,20vw,280px);aspect-ratio:1;border-radius:50%;transform:translateY(-50%) rotate(-18deg);background:radial-gradient(circle,#eed08a 0 4%,#173432 4.4% 8%,#af775c 8.4% 20%,transparent 20.5%),repeating-radial-gradient(circle,#162f31 0 3px,#244d46 4px 6px);box-shadow:18px 24px 60px #081819a6}
+#tjt-banner[data-slide="1"]{background:linear-gradient(115deg,#25253a,#4c4777,#a16a82)}
+#tjt-banner[data-slide="2"]{background:linear-gradient(115deg,#163138,#257075,#d59c58)}
 #tjt-banner h1{font-size:clamp(24px,4vw,44px);font-weight:750}
 #tjt-discover button,#tjt-discover a{color:#c7f9e9}
 #tjt-banner-nav{display:flex;gap:12px}
@@ -115,7 +118,8 @@ html,body,#root{overflow:auto!important;height:auto!important}
   if(!Array.isArray(saved))saved=[];
   const categories = ["飙升榜","华语热歌","抖音热歌","华语经典","粤语金曲","车载DJ","欧美热榜","睡前纯音乐","伤感情歌","民谣","摇滚","爵士","古典","电子","日语流行","韩语流行","影视原声","国风","运动节拍","轻音乐"];
   const defaults = categories.map(title => ({title,url:'https://music.163.com/#/search/m/?s='+encodeURIComponent(title)+'&type=1000'}));
-  let bannerIndex=0, banners=[], playlists=[], promptEvent, lyricTimer, lyricWindow;
+  const starterBanners = ['华语经典','睡前纯音乐','粤语金曲'].map(title=>({title,url:'https://music.163.com/#/search/m/?s='+encodeURIComponent(title)+'&type=1000'}));
+  let bannerIndex=0, banners=starterBanners, playlists=[], promptEvent, lyricTimer, lyricWindow;
   function renderLists() {
     byId('recs').replaceChildren();
     for (const row of [...(playlists.length?playlists:defaults),...saved]) {
@@ -135,8 +139,9 @@ html,body,#root{overflow:auto!important;height:auto!important}
     const row=banners[bannerIndex];
     const image=byId('hero-image'),link=byId('hero-link');
     byId('hero-title').textContent=row?.title||'发现音乐';
-    image.hidden=!row;
-    if(row)image.src=row.image;
+    byId('banner').dataset.slide=String(bannerIndex%3);
+    image.hidden=!row?.image;
+    if(row?.image)image.src=row.image;
     link.hidden=!row?.url;
     if(row?.url)link.href=row.url;
     byId('banner-nav').hidden=banners.length<2;
@@ -152,12 +157,12 @@ html,body,#root{overflow:auto!important;height:auto!important}
       if(!res.ok)return;
       const data=await res.json();
       if(!Array.isArray(data.banners)||!Array.isArray(data.playlists))return;
-      banners=data.banners; playlists=data.playlists;
+      banners=data.banners.length?data.banners:starterBanners; playlists=data.playlists;
       bannerIndex=bannerIndex%banners.length||0;
       showBanner();renderLists();
     } catch {}
   }
-  refresh();renderLists();
+  showBanner();refresh();renderLists();
   setInterval(()=>{if(!document.hidden)refresh();},60000);
   addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;});
   byId('install').onclick=async()=>{
