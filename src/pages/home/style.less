@@ -1,64 +1,74 @@
 .yl-app-shell {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
+  position: relative;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 18% 20%, #142a3a 0%, #0b141d 55%, #070d14 100%);
-  color: #e2e8f0;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.yl-ambient-bg {
-  position: absolute;
-  inset: -40px;
-  background-size: cover;
-  background-position: center;
-  filter: blur(60px) saturate(1.4);
-  opacity: 0.18;
-  pointer-events: none;
-  z-index: 0;
+  background: #ffffff;
+  color: #283248;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 .yl-main-body {
   position: relative;
-  z-index: 1;
-  flex: 1;
   display: flex;
+  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-/* 左侧边栏 */
 .yl-sidebar {
-  width: 210px;
+  width: 204px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px 14px;
-  background: rgba(11, 21, 31, 0.72);
-  border-right: 1px solid rgba(148, 163, 184, 0.12);
-  backdrop-filter: blur(18px);
+  background: #f0f3f6;
+  border-right: 1px solid #e7ebf0;
+  padding: 18px 14px 14px;
+  user-select: none;
 }
 
 .yl-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px 22px;
-  font-size: 19px;
-  font-weight: 700;
-  color: #f8fafc;
+  padding: 2px 6px 18px;
   cursor: pointer;
+
+  span {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: 0.3px;
+  }
+}
+
+.yl-brand-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fc3d49, #ff5f6d);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 4px 10px rgba(252, 61, 73, 0.32);
 }
 
 .yl-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
+  overflow-y: auto;
+}
+
+.yl-nav-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 10px 6px;
 }
 
 .yl-nav-item {
@@ -70,20 +80,28 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #94a3b8;
+  color: #475569;
   font-size: 14px;
-  text-align: left;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  text-align: left;
+  transition: all 0.18s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: #f1f5f9;
+    background: #e4e8ee;
+    color: #1e293b;
   }
 
   &.active {
-    background: rgba(140, 224, 195, 0.16);
-    color: #8ce0c3;
+    background: linear-gradient(90deg, #fc3d49, #ff5660);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(252, 61, 73, 0.25);
+  }
+
+  &.active-soft {
+    background: #fde8ea;
+    color: #fc3d49;
     font-weight: 600;
   }
 }
@@ -91,20 +109,22 @@
 .yl-account-card {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  margin-top: 10px;
 }
 
 .yl-avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #8ce0c3, #38bdf8);
-  color: #0f172a;
+  background: linear-gradient(135deg, #fc3d49, #ff7a85);
+  color: #fff;
   font-weight: 700;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -119,286 +139,584 @@
 .yl-account-name {
   font-size: 13px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #1e293b;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .yl-vip-tag {
   display: inline-block;
-  margin-top: 2px;
+  font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.2);
-  color: #fcd34d;
-  font-size: 10px;
+  background: #fff1f2;
+  color: #fc3d49;
+  border: 1px solid #fecdd3;
   font-weight: 600;
 }
 
 .yl-switch-btn {
-  padding: 5px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: transparent;
-  color: #cbd5e1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
   font-size: 12px;
   cursor: pointer;
 
   &:hover {
-    border-color: #8ce0c3;
-    color: #8ce0c3;
+    color: #fc3d49;
+    border-color: #fecdd3;
   }
 }
 
-/* 中间主内容区 */
 .yl-center-stage {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: #ffffff;
   overflow: hidden;
 }
 
 .yl-topbar {
-  padding: 16px 24px 10px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 28px 10px;
+  flex-shrink: 0;
 }
 
 .yl-search-wrap {
-  width: 100%;
-  max-width: 460px;
+  width: 340px;
+  max-width: 55%;
+
+  input {
+    background: #f3f5f8 !important;
+    color: #1e293b !important;
+    border: 1px solid #e5e9f0 !important;
+    border-radius: 999px !important;
+  }
+}
+
+.yl-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.yl-top-vip-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #fc3d49;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #fc3d49;
+    color: #ffffff;
+  }
+}
+
+.yl-top-user {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
 }
 
 .yl-scroll-content {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  padding: 4px 28px 28px;
 }
 
-.yl-section-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #f8fafc;
-  margin: 0 0 12px;
-}
-
-/* 6张方正质感热门推荐卡片 */
-.yl-hot-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.yl-hot-card {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  min-height: 118px;
-  border-radius: 16px;
-  padding: 14px;
+.yl-top-tabs {
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  gap: 22px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.yl-top-tab {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 6px 0 10px;
+  font-size: 15px;
+  color: #64748b;
   cursor: pointer;
-  overflow: hidden;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  white-space: nowrap;
 
   &:hover {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 18px 32px rgba(0, 0, 0, 0.48);
+    color: #1e293b;
+  }
+
+  &.active {
+    color: #1e293b;
+    font-weight: 700;
+    font-size: 16px;
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 2px;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 3px;
+      border-radius: 999px;
+      background: #fc3d49;
+    }
   }
 }
 
-.yl-hot-card-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.32), transparent 60%);
-  pointer-events: none;
+.yl-banner-section {
+  margin-bottom: 24px;
 }
 
-.yl-hot-card-body {
+.yl-banner-stage {
   position: relative;
-  z-index: 1;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
 }
 
-.yl-hot-card-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: 1px;
-  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+.yl-banner-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
 }
 
-.yl-hot-card-sub {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.86);
+.yl-banner-card {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
 }
 
-.yl-hot-play-dot {
+.yl-banner-tag {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0f172a;
+  padding: 2px 8px;
+  border-radius: 6px;
   font-size: 11px;
+  font-weight: 600;
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.yl-banner-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.35);
+  color: #fff;
+  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.2s ease;
+
+  &.left { left: 10px; }
+  &.right { right: 10px; }
+  &:hover { background: #fc3d49; }
 }
 
-/* 榜单与歌手分类（两排歌手合并为单排横向展示，让歌曲列表上移） */
-.yl-category-wrap {
-  background: rgba(15, 28, 41, 0.5);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 14px;
-  padding: 10px 14px;
+.yl-banner-section:hover .yl-banner-arrow {
+  opacity: 1;
+}
 
-  .grid,
-  [class*="grid-cols-"] {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: flex-start !important;
-    gap: 18px !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto;
-    padding-bottom: 2px;
+.yl-banner-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
 
-    > * {
-      flex-shrink: 0 !important;
-      width: 64px !important;
-    }
+.yl-banner-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  &.active {
+    width: 18px;
+    background: #fc3d49;
   }
 }
 
-.yl-list-wrap {
-  flex: 1;
-  min-height: 320px;
-  background: rgba(15, 28, 41, 0.45);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 14px;
-  padding: 12px;
+.yl-section {
+  margin-bottom: 26px;
 }
 
-/* 右侧播放列表面板（隐藏旧播放器上半区，让播放列表占满右侧） */
-.yl-right-player {
-  width: 380px;
-  flex-shrink: 0;
+.yl-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.yl-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 12px;
+}
+
+.yl-section-head .yl-section-title {
+  margin-bottom: 0;
+}
+
+.yl-section-sub {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.yl-poster-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.yl-poster-card {
   display: flex;
   flex-direction: column;
-  background: rgba(11, 21, 31, 0.68);
-  border-left: 1px solid rgba(148, 163, 184, 0.12);
-  padding: 12px;
+  border-radius: 12px;
   overflow: hidden;
-}
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 
-.yl-right-header {
-  display: none;
-}
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
 
-.yl-player-host {
-  flex: 1;
-  height: 100%;
-  min-height: 0;
-  width: 100%;
-
-  > div {
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    height: 100% !important;
-    max-width: 100% !important;
-
-    > *:first-child {
-      position: fixed !important;
-      left: -9999px !important;
-      top: -9999px !important;
-      width: 1px !important;
-      height: 1px !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-      overflow: hidden !important;
-    }
-
-    > *:last-child {
-      flex: 1 !important;
-      height: 100% !important;
-      max-height: 100% !important;
-      margin-top: 0 !important;
+    .yl-poster-play-btn {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 }
 
-/* 底部固定播放条 */
-.yl-bottom-bar {
+.yl-poster-img-wrap {
   position: relative;
-  z-index: 20;
-  height: 76px;
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.yl-poster-plays {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(4px);
+}
+
+.yl-poster-play-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #fc3d49;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.88);
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.yl-poster-caption {
+  padding: 9px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 52px;
+}
+
+.yl-latest-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+}
+
+.yl-latest-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+
+  &:hover {
+    background: #f5f7fa;
+
+    .yl-latest-play {
+      opacity: 1;
+    }
+  }
+}
+
+.yl-latest-cover {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  overflow: hidden;
   flex-shrink: 0;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.yl-latest-play {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.yl-latest-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.yl-latest-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yl-latest-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.yl-badge-hq {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: #d97706;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  flex-shrink: 0;
+}
+
+.yl-badge-orig {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  color: #fc3d49;
+  border: 1px solid #fda4af;
+  background: #fff1f2;
+  flex-shrink: 0;
+}
+
+.yl-latest-artist {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yl-category-wrap,
+.yl-list-wrap {
+  background: #f8fafc;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  color: #334155;
+
+  * {
+    color: inherit;
+  }
+}
+
+.yl-right-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 72px;
+  width: 360px;
+  max-width: 90vw;
+  z-index: 60;
+  background: #ffffff;
+  border-left: 1px solid #e2e8f0;
+  box-shadow: -8px 0 30px rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+
+  &.open {
+    transform: translateX(0);
+  }
+}
+
+.yl-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef2f6;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+
+  button {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 16px;
+    cursor: pointer;
+  }
+}
+
+.yl-drawer-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #1e293b;
+}
+
+.yl-bottom-bar {
+  height: 72px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-top: 1px solid #e7ebf0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
-  background: rgba(9, 18, 27, 0.9);
-  border-top: 1px solid rgba(148, 163, 184, 0.15);
-  backdrop-filter: blur(20px);
+  z-index: 70;
 }
 
 .yl-bar-left {
-  width: 260px;
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 240px;
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 12px;
-  transition: background 0.2s;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
 }
 
 .yl-bar-cover {
   width: 46px;
   height: 46px;
-  border-radius: 10px;
-  background: #1e293b;
+  border-radius: 50%;
   overflow: hidden;
+  background: #1e293b;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  border: 2px solid #e2e8f0;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
+
+  &.spinning {
+    animation: yl-spin 16s linear infinite;
+  }
 }
 
 .yl-bar-meta {
-  flex: 1;
   min-width: 0;
 }
 
 .yl-bar-title {
   font-size: 14px;
   font-weight: 600;
-  color: #f8fafc;
+  color: #1e293b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -406,15 +724,10 @@
 
 .yl-bar-artist {
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.yl-expand-hint {
-  color: #8ce0c3;
-  font-size: 16px;
 }
 
 .yl-bar-center {
@@ -423,7 +736,25 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+}
+
+.yl-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.yl-ctrl-sub {
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 16px;
+  cursor: pointer;
+
+  &:hover {
+    color: #fc3d49;
+  }
 }
 
 .yl-ctrl-main {
@@ -431,147 +762,228 @@
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: #8ce0c3;
-  color: #0f172a;
+  background: #fc3d49;
+  color: #ffffff;
   font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(252, 61, 73, 0.35);
+
+  &:hover {
+    background: #e11d48;
+  }
 }
 
 .yl-progress-row {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
 }
 
 .yl-time {
   font-size: 11px;
   color: #94a3b8;
-  width: 38px;
+  width: 36px;
   text-align: center;
 }
 
 .yl-progress-slider {
   flex: 1;
-  accent-color: #8ce0c3;
-  cursor: pointer;
   height: 4px;
+  accent-color: #fc3d49;
+  cursor: pointer;
 }
 
 .yl-bar-right {
-  width: 220px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 12px;
+  width: 240px;
 }
 
-/* 单喇叭悬停弹出音量条 */
+.yl-quality-pill {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+}
+
+.yl-lyric-toggle,
+.yl-icon-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+
+  &:hover,
+  &.active {
+    color: #fc3d49;
+    background: #fff1f2;
+  }
+}
+
 .yl-volume-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 0;
 
   &:hover .yl-volume-popup {
     opacity: 1;
     pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.yl-icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  background: transparent;
-  color: #e2e8f0;
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:hover {
-    border-color: #8ce0c3;
+    transform: translate(-50%, 0);
   }
 }
 
 .yl-volume-popup {
   position: absolute;
-  bottom: 44px;
+  bottom: 36px;
   left: 50%;
-  transform: translateX(-50%) translateY(6px);
-  width: 44px;
-  padding: 14px 8px 10px;
-  border-radius: 12px;
-  background: rgba(15, 28, 41, 0.96);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, 6px);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.18s ease;
-  z-index: 100;
+  transition: all 0.2s ease;
 }
 
 .yl-volume-slider {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  height: 96px;
-  width: 6px;
-  accent-color: #8ce0c3;
-  cursor: pointer;
+  width: 90px;
+  accent-color: #fc3d49;
 }
 
 .yl-volume-val {
   font-size: 11px;
-  color: #94a3b8;
+  color: #64748b;
+  width: 30px;
 }
 
-.yl-lyric-toggle {
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
+.yl-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  &.active,
-  &:hover {
-    background: rgba(140, 224, 195, 0.18);
-    border-color: #8ce0c3;
-    color: #8ce0c3;
+.yl-modal-box {
+  width: 380px;
+  max-width: 90vw;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+  color: #1e293b;
+}
+
+.yl-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 14px;
+
+  button {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 16px;
+    cursor: pointer;
   }
 }
 
-/* 全屏黑胶唱片歌词页 */
+.yl-modal-info {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+
+.yl-expire-text {
+  color: #fc3d49;
+}
+
+.yl-modal-err {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #e11d48;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.yl-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 14px;
+  outline: none;
+
+  &:focus {
+    border-color: #fc3d49;
+    background: #ffffff;
+  }
+}
+
+.yl-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.yl-btn-cancel {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.yl-btn-confirm {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: none;
+  background: #fc3d49;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #e11d48;
+  }
+}
+
 .yl-vinyl-modal {
   position: fixed;
   inset: 0;
-  z-index: 900;
-  background: #09131e;
+  z-index: 9000;
+  background: #0f172a;
+  color: #f8fafc;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: ylFadeUp 0.25s ease;
-}
-
-@keyframes ylFadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .yl-vinyl-bg {
@@ -579,7 +991,7 @@
   inset: -40px;
   background-size: cover;
   background-position: center;
-  filter: blur(70px) brightness(0.45);
+  filter: blur(55px) brightness(0.35);
   z-index: 0;
 }
 
@@ -587,23 +999,18 @@
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   padding: 20px 32px;
 }
 
 .yl-vinyl-close {
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
   cursor: pointer;
-}
-
-.yl-vinyl-badge {
-  font-size: 13px;
-  color: #94a3b8;
 }
 
 .yl-vinyl-content {
@@ -613,71 +1020,44 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 80px;
-  padding: 0 60px 60px;
+  gap: 72px;
+  padding: 0 48px 40px;
 }
 
 .yl-vinyl-stage {
   position: relative;
-  width: 340px;
-  height: 340px;
+  width: 280px;
+  height: 280px;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.yl-tonearm {
-  position: absolute;
-  top: -28px;
-  right: 26px;
-  width: 110px;
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #e2e8f0, #94a3b8);
-  transform-origin: 95% 50%;
-  transform: rotate(-32deg);
-  transition: transform 0.4s ease;
-  z-index: 4;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
-
-  &.playing {
-    transform: rotate(-10deg);
-  }
 }
 
 .yl-vinyl-disc {
-  width: 310px;
-  height: 310px;
+  width: 260px;
+  height: 260px;
   border-radius: 50%;
-  background: repeating-radial-gradient(#111 0, #111 4px, #1e1e1e 5px, #111 6px);
-  border: 10px solid rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle, #222 0%, #111 65%, #000 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-  animation: ylSpin 18s linear infinite;
-  animation-play-state: paused;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 
   &.playing {
-    animation-play-state: running;
+    animation: yl-spin 20s linear infinite;
   }
 }
 
-@keyframes ylSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 .yl-vinyl-label {
-  width: 176px;
-  height: 176px;
+  width: 164px;
+  height: 164px;
   border-radius: 50%;
   overflow: hidden;
-  background: #1e293b;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
+  background: #1e293b;
+  font-size: 40px;
 
   img {
     width: 100%;
@@ -687,157 +1067,102 @@
 }
 
 .yl-vinyl-lyrics-col {
-  width: 440px;
-  max-width: 45vw;
-  display: flex;
-  flex-direction: column;
+  max-width: 460px;
+  width: 100%;
 }
 
 .yl-vinyl-song-title {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
-  color: #fff;
   margin: 0 0 8px;
 }
 
 .yl-vinyl-song-artist {
-  font-size: 14px;
-  color: #94a3b8;
+  font-size: 13px;
+  color: rgba(248, 250, 252, 0.65);
   margin: 0 0 24px;
 }
 
 .yl-vinyl-lyrics-box {
-  max-height: 360px;
+  max-height: 320px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 
   p {
     margin: 0;
-    font-size: 16px;
-    color: rgba(226, 232, 240, 0.55);
+    color: rgba(248, 250, 252, 0.55);
+    font-size: 15px;
 
     &.active {
-      color: #8ce0c3;
-      font-size: 20px;
-      font-weight: 700;
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 600;
     }
   }
 }
 
 .yl-vinyl-current-line {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 700;
-  color: #8ce0c3;
-  margin-bottom: 10px;
+  color: #fc3d49;
 }
 
-/* 全透明 + 可拖拽边框缩放的悬浮桌面歌词 */
 .yl-float-lyric {
   position: fixed;
   left: 50%;
   bottom: 92px;
-  z-index: 9999;
-  width: 560px;
-  min-width: 300px;
-  max-width: 92vw;
-  min-height: 76px;
-  padding: 10px 20px 14px;
-  border-radius: 14px;
-  background: transparent;
-  border: 1px dashed transparent;
+  z-index: 9500;
+  min-width: 360px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  text-align: center;
   cursor: move;
   user-select: none;
-  text-align: center;
-  resize: both;
-  overflow: hidden;
-  transition: background 0.2s, border-color 0.2s;
 
   &.with-bg {
-    background: rgba(10, 18, 28, 0.55);
-    backdrop-filter: blur(10px);
-  }
-
-  &:hover:not(.locked) {
-    background: rgba(10, 18, 28, 0.35);
-    border-color: rgba(140, 224, 195, 0.45);
-    backdrop-filter: blur(6px);
-
-    .yl-float-toolbar {
-      opacity: 1;
-    }
-  }
-
-  &.locked {
-    cursor: default;
-    resize: none;
-    border-color: transparent;
-    background: transparent;
-
-    .yl-float-toolbar {
-      opacity: 0;
-    }
-
-    &:hover .yl-float-toolbar {
-      opacity: 0.9;
-    }
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(8px);
   }
 }
 
 .yl-float-toolbar {
   display: flex;
-  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 6px;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s ease;
 
   button {
-    padding: 3px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(15, 23, 42, 0.72);
-    color: #f1f5f9;
-    font-size: 12px;
+    border: none;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 11px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #fff;
     cursor: pointer;
-
-    &:hover {
-      border-color: #8ce0c3;
-      color: #8ce0c3;
-    }
   }
+}
+
+.yl-float-lyric:hover .yl-float-toolbar {
+  opacity: 1;
 }
 
 .yl-float-meta {
-  color: #cbd5e1;
   font-size: 11px;
-  text-shadow: 0 1px 4px #000;
+  color: #94a3b8;
+  align-self: center;
 }
 
 .yl-float-text {
-  font-weight: 800;
-  color: #8ce0c3;
-  line-height: 1.35;
-  text-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.95),
-    0 0 2px rgba(0, 0, 0, 0.95);
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  color: #fc3d49;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-@media (max-width: 1024px) {
-  .yl-sidebar,
-  .yl-right-player {
-    display: none;
-  }
-  .yl-hot-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .yl-vinyl-content {
-    flex-direction: column;
-    gap: 28px;
-    padding: 0 20px 30px;
-  }
+@keyframes yl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

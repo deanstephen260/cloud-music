@@ -24,6 +24,82 @@ export async function onRequest(context) {
   }
 
   // --- 公开接口 ---
+  // 最新音乐：固定 20 首，每 7 天自动更新一次并缓存到 D1
+  if (path === '/public/latest' && method === 'GET') {
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const { results: cacheRows } = await env.DB.prepare(
+      "SELECT key, value FROM site_settings WHERE key IN ('latest_songs_json', 'latest_songs_time')"
+    ).all();
+    const cacheMap = Object.fromEntries(cacheRows.map((r) => [r.key, r.value]));
+    const lastTime = Number(cacheMap.latest_songs_time || 0);
+
+    if (cacheMap.latest_songs_json && now - lastTime < WEEK_MS) {
+      try {
+        const cached = JSON.parse(cacheMap.latest_songs_json);
+        if (Array.isArray(cached) && cached.length === 20) {
+          return json({ ok: true, updated_at: lastTime, songs: cached });
+        }
+      } catch {}
+    }
+
+    // 超过 7 天或首次请求：拉取最新 20 首歌曲
+    let songs = [];
+    try {
+      const rssRes = await fetch(
+        'https://rss.applemarketingtools.com/api/v2/cn/music/most-played/25/songs.json',
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (rssRes.ok) {
+        const rssData = await rssRes.json();
+        songs = (rssData?.feed?.results || []).slice(0, 20).map((item, idx) => ({
+          id: item.id || `latest-${idx}`,
+          name: item.name || '未知歌曲',
+          artist: item.artistName || '未知歌手',
+          cover: (item.artworkUrl100 || '').replace('100x100', '200x200'),
+        }));
+      }
+    } catch {}
+
+    // 兜底：若上游接口超时，保证始终固定返回 20 首
+    if (songs.length < 20) {
+      const fallback = [
+        { name: '笨拙的冬', artist: '沙一汀EL / 周翊然' },
+        { name: '年上男', artist: '迪诺哥' },
+        { name: '失控', artist: '井迪' },
+        { name: '我不难过', artist: '李荣浩' },
+        { name: '过渡期', artist: 'Top Barry / 小宇-宋念宇' },
+        { name: '农民与土地', artist: '薛之谦' },
+        { name: '如果呢', artist: '郑润泽' },
+        { name: '海屿你', artist: '马也_Crabbit' },
+        { name: '忘不掉的你', artist: 'h3R3' },
+        { name: '两难', artist: '加木' },
+        { name: '伞', artist: '江辰' },
+        { name: '成全', artist: '江辰' },
+        { name: '愿与愁', artist: '林俊杰' },
+        { name: '恋人', artist: '李荣浩' },
+        { name: '于是', artist: '郑润泽' },
+        { name: '天外来物', artist: '薛之谦' },
+        { name: '光年之外', artist: 'G.E.M.邓紫棋' },
+        { name: '富士山下', artist: '陈奕迅' },
+        { name: '晴天', artist: '周杰伦' },
+        { name: '修炼爱情', artist: '林俊杰' },
+      ];
+      fallback.forEach((f, i) => {
+        if (songs.length < 20 && !songs.some((s) => s.name === f.name)) {
+          songs.push({ id: `fb-${i}`, name: f.name, artist: f.artist, cover: '' });
+        }
+      });
+    }
+
+    songs = songs.slice(0, 20);
+    await env.DB.batch([
+      env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_json', ?)").bind(JSON.stringify(songs)),
+      env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_time', ?)").bind(String(now)),
+    ]);
+
+    return json({ ok: true, updated_at: now, songs });
+  }
 
   if (path === '/public/config' && method === 'GET') {
     const { results: settingsRows } = await env.DB.prepare('SELECT key, value FROM site_settings').all();
