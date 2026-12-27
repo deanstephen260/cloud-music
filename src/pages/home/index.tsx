@@ -418,4 +418,273 @@ export function Home() {
                   ))}
                 </div>
                 <button
-                  className
+                  className="yl-banner-arrow right"
+                  onClick={() => setBannerIdx((i) => (i + 1) % HERO_BANNERS.length)}
+                >
+                  ›
+                </button>
+              </div>
+              <div className="yl-banner-dots">
+                {HERO_BANNERS.map((b, idx) => (
+                  <button
+                    key={b.keyword}
+                    className={`yl-banner-dot ${idx === bannerIdx ? "active" : ""}`}
+                    onClick={() => setBannerIdx(idx)}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="yl-section">
+              <h3 className="yl-section-title">官方歌单 &gt;</h3>
+              <div className="yl-poster-grid">
+                {OFFICIAL_PLAYLISTS.map((item) => (
+                  <div key={item.title} className="yl-poster-card" onClick={() => handleSelectPoster(item.keyword)}>
+                    <div className="yl-poster-img-wrap">
+                      <img src={item.img} alt={item.title} />
+                      <span className="yl-poster-plays">🎧 {item.plays}</span>
+                      <span className="yl-poster-play-btn">▶</span>
+                    </div>
+                    <div className="yl-poster-caption" style={{ background: item.barBg }}>
+                      {item.desc}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {latestSongs.length > 0 && (
+              <section className="yl-section">
+                <div className="yl-section-head">
+                  <h3 className="yl-section-title">最新音乐 &gt;</h3>
+                  <span className="yl-section-sub">精选 20 首 · 每周自动更新</span>
+                </div>
+                <div className="yl-latest-grid">
+                  {latestSongs.map((song) => (
+                    <div
+                      key={song.id}
+                      className="yl-latest-card"
+                      onClick={() => handleSelectPoster(`${song.name} ${song.artist}`)}
+                    >
+                      <div className="yl-latest-cover">
+                        {song.cover ? <img src={song.cover} alt={song.name} loading="lazy" /> : <span>🎵</span>}
+                        <span className="yl-latest-play">▶</span>
+                      </div>
+                      <div className="yl-latest-info">
+                        <div className="yl-latest-name">{song.name}</div>
+                        <div className="yl-latest-meta">
+                          <span className="yl-badge-hq">超清母带</span>
+                          <span className="yl-badge-orig">原唱</span>
+                          <span className="yl-latest-artist">{song.artist}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className={`yl-category-wrap ${activeNav === "category" ? "expanded" : ""}`}>
+              <Category
+                onSelectCategory={setCategoryName}
+                onSearchComplete={(list) => {
+                  setLoading(false);
+                  setMusicList(list);
+                }}
+                onSearchStart={() => setLoading(true)}
+              />
+            </section>
+
+            <section className="yl-list-wrap">
+              <MusicList
+                musicList={musicList}
+                loading={loading}
+                onPlayMusic={(music) => playSong(music)}
+                onAddAllToPlaylist={(list) =>
+                  toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })
+                }
+              />
+            </section>
+          </div>
+        </main>
+
+        <aside className={`yl-right-drawer ${showPlaylistDrawer ? "open" : ""}`}>
+          <div className="yl-drawer-head">
+            <span>播放列表</span>
+            <button onClick={() => setShowPlaylistDrawer(false)}>✕</button>
+          </div>
+          <div className="yl-drawer-host">
+            <Player />
+          </div>
+        </aside>
+      </div>
+
+      <footer className="yl-bottom-bar">
+        <div className="yl-bar-left" onClick={() => setShowVinyl(true)} title="点击展开全屏黑胶歌词页">
+          <div className={`yl-bar-cover ${isPlaying ? "spinning" : ""}`}>
+            {activeSongInfo.cover ? <img src={activeSongInfo.cover} alt={activeSongInfo.name} /> : <span>🎵</span>}
+          </div>
+          <div className="yl-bar-meta">
+            <div className="yl-bar-title">{activeSongInfo.name}</div>
+            <div className="yl-bar-artist">{activeSongInfo.artist}</div>
+          </div>
+        </div>
+
+        <div className="yl-bar-center">
+          <div className="yl-bar-controls">
+            <button className="yl-ctrl-sub" onClick={() => prev()} title="上一首">
+              ⏮
+            </button>
+            <button className="yl-ctrl-main" onClick={() => togglePlayback()} title={isPlaying ? "暂停" : "播放"}>
+              {isPlaying ? "❚❚" : "▶"}
+            </button>
+            <button className="yl-ctrl-sub" onClick={() => next()} title="下一首">
+              ⏭
+            </button>
+          </div>
+          <div className="yl-progress-row">
+            <span className="yl-time">{formatTime(currentTime)}</span>
+            <input
+              type="range"
+              className="yl-progress-slider"
+              min={0}
+              max={duration || 100}
+              value={currentTime}
+              onChange={handleSeek}
+            />
+            <span className="yl-time">{formatTime(duration)}</span>
+          </div>
+        </div>
+
+        <div className="yl-bar-right">
+          <span className="yl-quality-pill">极高</span>
+          <button
+            className={`yl-lyric-toggle ${showFloatLyric ? "active" : ""}`}
+            onClick={() => setShowFloatLyric((v) => !v)}
+            title="桌面歌词"
+          >
+            词
+          </button>
+          <div className="yl-volume-wrap">
+            <button className="yl-icon-btn" onClick={toggleMute} title="静音/取消静音">
+              {muted || volume === 0 ? "🔇" : volume < 50 ? "🔉" : "🔊"}
+            </button>
+            <div className="yl-volume-popup">
+              <input
+                type="range"
+                className="yl-volume-slider"
+                min={0}
+                max={100}
+                step={1}
+                value={muted ? 0 : volume}
+                onChange={handleVolumeChange}
+              />
+              <span className="yl-volume-val">{Math.round(muted ? 0 : volume)}%</span>
+            </div>
+          </div>
+          <button
+            className={`yl-icon-btn ${showPlaylistDrawer ? "active" : ""}`}
+            onClick={() => setShowPlaylistDrawer((v) => !v)}
+            title="打开/收起播放列表"
+          >
+            ☰
+          </button>
+        </div>
+      </footer>
+
+      {showRenewModal && (
+        <div className="yl-modal-mask" onClick={() => setShowRenewModal(false)}>
+          <div className="yl-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="yl-modal-head">
+              <span>🔑 会员卡密续费</span>
+              <button onClick={() => setShowRenewModal(false)}>✕</button>
+            </div>
+            <div className="yl-modal-info">
+              当前账号：<strong>{username}</strong>
+              <br />
+              到期时间：<strong className="yl-expire-text">{formatExpireDate(vipExpireAt)}</strong>
+            </div>
+            {renewError && <div className="yl-modal-err">{renewError}</div>}
+            <input
+              className="yl-modal-input"
+              value={renewCode}
+              onChange={(e) => setRenewCode(e.target.value)}
+              placeholder="请输入新的续费卡密（如 CM-XXXX）"
+            />
+            <div className="yl-modal-actions">
+              <button className="yl-btn-cancel" onClick={() => setShowRenewModal(false)}>
+                取消
+              </button>
+              <button className="yl-btn-confirm" disabled={renewLoading} onClick={handleSubmitRenew}>
+                {renewLoading ? "核销中..." : "立即续费"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showVinyl && (
+        <div className="yl-vinyl-modal">
+          <div
+            className="yl-vinyl-bg"
+            style={activeSongInfo.cover ? { backgroundImage: `url(${activeSongInfo.cover})` } : undefined}
+          />
+          <div className="yl-vinyl-top">
+            <button className="yl-vinyl-close" onClick={() => setShowVinyl(false)}>
+              ⌄ 收起播放器
+            </button>
+            <div className="yl-vinyl-badge">云律Music · 黑胶模式</div>
+          </div>
+          <div className="yl-vinyl-content">
+            <div className="yl-vinyl-stage">
+              <div className={`yl-tonearm ${isPlaying ? "playing" : ""}`} />
+              <div className={`yl-vinyl-disc ${isPlaying ? "playing" : ""}`}>
+                <div className="yl-vinyl-label">
+                  {activeSongInfo.cover ? <img src={activeSongInfo.cover} alt={activeSongInfo.name} /> : <span>🎵</span>}
+                </div>
+              </div>
+            </div>
+            <div className="yl-vinyl-lyrics-col">
+              <h2 className="yl-vinyl-song-title">{activeSongInfo.name}</h2>
+              <p className="yl-vinyl-song-artist">歌手：{activeSongInfo.artist || "未知歌手"} · 来源：云律音乐精选</p>
+              <div className="yl-vinyl-lyrics-box">
+                <div className="yl-vinyl-current-line">{activeLyricText}</div>
+                {allLyrics.length > 0 ? (
+                  allLyrics.slice(0, 12).map((line, idx) => (
+                    <p key={idx} className={line === activeLyricText ? "active" : ""}>
+                      {line}
+                    </p>
+                  ))
+                ) : (
+                  <p className="yl-lyric-placeholder">正在同步歌词中...</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showFloatLyric && (
+        <div
+          className={`yl-float-lyric ${lyricLocked ? "locked" : ""} ${lyricBgOn ? "with-bg" : ""}`}
+          style={{ transform: `translate(calc(-50% + ${lyricPos.x}px), ${lyricPos.y}px)` }}
+          onMouseDown={startDragLyric}
+        >
+          <div className="yl-float-toolbar">
+            <button onClick={() => setLyricOffset((v) => +(v - 0.5).toFixed(1))}>-0.5s</button>
+            <button onClick={() => setLyricOffset((v) => +(v + 0.5).toFixed(1))}>+0.5s</button>
+            <span className="yl-float-meta">{lyricOffset > 0 ? `+${lyricOffset}` : lyricOffset}s</span>
+            <button onClick={() => setLyricFontSize((s) => Math.max(16, s - 2))}>A-</button>
+            <button onClick={() => setLyricFontSize((s) => Math.min(52, s + 2))}>A+</button>
+            <button onClick={() => setLyricBgOn((b) => !b)}>{lyricBgOn ? "全透明" : "加底色"}</button>
+            <button onClick={() => setLyricLocked((l) => !l)}>{lyricLocked ? "🔒 解锁" : "🔓 锁定"}</button>
+            <button onClick={() => setShowFloatLyric(false)}>✕</button>
+          </div>
+          <div className="yl-float-text" style={{ fontSize: `${lyricFontSize}px` }}>
+            {activeLyricText}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
