@@ -24,44 +24,68 @@ export async function onRequest(context) {
   }
 
   // --- 公开接口 ---
-  // 最新音乐：固定 20 首，每 7 天自动更新一次并缓存到 D1
+  // 最新音乐：固定 20 首，每 7 天自动更新一次并缓存到 D1（带真实专辑封面）
   if (path === '/public/latest' && method === 'GET') {
     const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    const { results: cacheRows } = await env.DB.prepare(
-      "SELECT key, value FROM site_settings WHERE key IN ('latest_songs_json', 'latest_songs_time')"
-    ).all();
-    const cacheMap = Object.fromEntries(cacheRows.map((r) => [r.key, r.value]));
-    const lastTime = Number(cacheMap.latest_songs_time || 0);
+    try {
+      const { results: cacheRows } = await env.DB.prepare(
+        "SELECT key, value FROM site_settings WHERE key IN ('latest_songs_v2_json', 'latest_songs_v2_time')"
+      ).all();
+      const cacheMap = Object.fromEntries(cacheRows.map((r) => [r.key, r.value]));
+      const lastTime = Number(cacheMap.latest_songs_v2_time || 0);
 
-    if (cacheMap.latest_songs_json && now - lastTime < WEEK_MS) {
-      try {
-        const cached = JSON.parse(cacheMap.latest_songs_json);
-        if (Array.isArray(cached) && cached.length === 20) {
+      if (cacheMap.latest_songs_v2_json && now - lastTime < WEEK_MS) {
+        const cached = JSON.parse(cacheMap.latest_songs_v2_json);
+        if (Array.isArray(cached) && cached.length === 20 && cached[0]?.cover) {
           return json({ ok: true, updated_at: lastTime, songs: cached });
         }
-      } catch {}
-    }
+      }
+    } catch {}
 
-    // 超过 7 天或首次请求：拉取最新 20 首歌曲
     let songs = [];
+
+    // 1. 优先拉取网易云新歌榜（带真实高清封面）
     try {
-      const rssRes = await fetch(
-        'https://rss.applemarketingtools.com/api/v2/cn/music/most-played/25/songs.json',
-        { signal: AbortSignal.timeout(5000) }
-      );
-      if (rssRes.ok) {
-        const rssData = await rssRes.json();
-        songs = (rssData?.feed?.results || []).slice(0, 20).map((item, idx) => ({
-          id: item.id || `latest-${idx}`,
-          name: item.name || '未知歌曲',
-          artist: item.artistName || '未知歌手',
-          cover: (item.artworkUrl100 || '').replace('100x100', '200x200'),
+      const wyRes = await fetch('https://music.163.com/api/playlist/detail?id=3779629', {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Referer': 'https://music.163.com/',
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (wyRes.ok) {
+        const wyData = await wyRes.json();
+        const tracks = wyData?.result?.tracks || [];
+        songs = tracks.slice(0, 20).map((t) => ({
+          id: String(t.id),
+          name: t.name || '未知歌曲',
+          artist: (t.artists || []).map((a) => a.name).join(' / ') || '未知歌手',
+          cover: t.album?.picUrl ? t.album.picUrl.replace(/^http:/, 'https:') + '?param=120y120' : '',
         }));
       }
     } catch {}
 
-    // 兜底：若上游接口超时，保证始终固定返回 20 首
+    // 2. 备用源：Apple Music 榜单
+    if (songs.length < 20) {
+      try {
+        const rssRes = await fetch(
+          'https://rss.applemarketingtools.com/api/v2/cn/music/most-played/25/songs.json',
+          { signal: AbortSignal.timeout(5000) }
+        );
+        if (rssRes.ok) {
+          const rssData = await rssRes.json();
+          songs = (rssData?.feed?.results || []).slice(0, 20).map((item, idx) => ({
+            id: item.id || `latest-${idx}`,
+            name: item.name || '未知歌曲',
+            artist: item.artistName || '未知歌手',
+            cover: (item.artworkUrl100 || '').replace('100x100', '200x200'),
+          }));
+        }
+      } catch {}
+    }
+
+    // 3. 兜底：若上游接口均超时，保证固定返回 20 首
     if (songs.length < 20) {
       const fallback = [
         { name: '笨拙的冬', artist: '沙一汀EL / 周翊然' },
@@ -93,10 +117,13 @@ export async function onRequest(context) {
     }
 
     songs = songs.slice(0, 20);
-    await env.DB.batch([
-      env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_json', ?)").bind(JSON.stringify(songs)),
-      env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_time', ?)").bind(String(now)),
-    ]);
+    // 只有成功拉取到真实封面时才写入 7 天缓存
+    if (songs[0]?.cover) {
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_v2_json', ?)").bind(JSON.stringify(songs)),
+        env.DB.prepare("INSERT OR REPLACE INTO site_settings (key, value) VALUES ('latest_songs_v2_time', ?)").bind(String(now)),
+      ]);
+    }
 
     return json({ ok: true, updated_at: now, songs });
   }
