@@ -52,7 +52,7 @@ export function Home() {
   const [categoryName, setCategoryName] = useState<string>("");
   const [musicList, setMusicList] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
-  const [activeNav, setActiveNav] = useState<"discover" | "category">("discover");
+  const [activeNav, setActiveNav] = useState<"discover" | "category" | "list">("discover");
   const [activeTopTab, setActiveTopTab] = useState("精选");
   const [showPlaylistDrawer, setShowPlaylistDrawer] = useState(false);
 
@@ -307,6 +307,12 @@ export function Home() {
             >
               <span>🔥</span> 热门歌单
             </button>
+            <button
+  className={`yl-nav-item ${activeNav === "list" ? "active" : ""}`}
+  onClick={() => setActiveNav("list")}
+>
+  <span>🎵</span> 歌曲列表
+</button>
 
             <div className="yl-nav-divider" />
 
