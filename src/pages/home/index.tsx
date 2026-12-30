@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Amplitude from "amplitudejs";
 import type { Song } from "amplitudejs";
 import { Player } from "@/components/Player";
@@ -49,6 +50,20 @@ function getAudioEl(): HTMLAudioElement | null {
   return document.querySelector("audio");
 }
 
+function timedLines(raw: string) {
+  const offset = Number(raw.match(/\[offset:([+-]?\d+)\]/i)?.[1] || 0) / 1000;
+  const tag = /\[(\d+):(\d{1,2}(?:\.\d+)?)\]/g;
+  const lines: { time: number; text: string }[] = [];
+  for (const row of raw.split(/\r?\n/)) {
+    const text = row.replace(tag, "").replace(/<\d+:\d+(?:\.\d+)?>/g, "").trim();
+    if (!text) continue;
+    for (const match of row.matchAll(tag)) {
+      lines.push({ time: +match[1] * 60 + +match[2] - offset, text });
+    }
+  }
+  return lines.sort((a, b) => a.time - b.time);
+}
+
 export function Home() {
   const requestId = useRef(0);
   const [searchError, setSearchError] = useState(false);
@@ -67,7 +82,32 @@ export function Home() {
   const [searchPageLoading, setSearchPageLoading] = useState(false);
 
   const [showVinyl, setShowVinyl] = useState(false);
-  const [showFloatLyric, setShowFloatLyric] = useState(false);
+  const [showFloatLyric, setShowFloatLyric] = useState(() => localStorage.getItem("yl.float") === "1");
+  const [dual, setDual] = useState(() => localStorage.getItem("yl.dual") !== "0");
+  const [desk, setDesk] = useState<Window | null>(null);
+  useEffect(() => { localStorage.setItem("yl.dual", dual ? "1" : "0"); }, [dual]);
+  useEffect(() => {
+    localStorage.setItem("yl.float", showFloatLyric ? "1" : "0");
+    if (!showFloatLyric) desk?.close();
+  }, [showFloatLyric, desk]);
+  const openDesk = async () => {
+    const pip = (window as Window & { documentPictureInPicture?: {
+      requestWindow(options: {width: number; height: number}): Promise<Window>
+    }}).documentPictureInPicture;
+    if (!pip) {
+      toast.error({description: "桌面置顶需要支持文档画中画的浏览器，请使用电脑版 Chrome 或 Edge"});
+      return;
+    }
+    try {
+      const win = await pip.requestWindow({width: 610, height: 170});
+      win.document.title = "云律 Music · 桌面歌词";
+      win.document.body.style.cssText = "margin:0;background:#151722;color:white;font-family:system-ui";
+      win.addEventListener("pagehide", () => setDesk(null), {once:true});
+      setDesk(win);
+    } catch {
+      toast.error({description:"无法打开置顶窗口，请检查浏览器画中画权限"});
+    }
+  };
   const [lyricLocked, setLyricLocked] = useState(false);
   const [lyricFontSize, setLyricFontSize] = useState(28);
   const [lyricBgOn, setLyricBgOn] = useState(false);
@@ -91,8 +131,7 @@ export function Home() {
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
   const lastVolumeRef = useRef(80);
-  const [activeLyricText, setActiveLyricText] = useState("云律Music · 沉浸式音乐体验");
-  const [allLyrics, setAllLyrics] = useState<string[]>([]);
+
 
   const [username] = useState<string>(() => {
     try {
@@ -116,6 +155,12 @@ export function Home() {
     }))
   );
 
+  const timeline = useMemo(() => timedLines(String(playingSong?.lyrics || "")), [playingSong?.lyrics]);
+  const allLyrics = useMemo(() => timeline.map(line => line.text), [timeline]);
+  const lineIndex = timeline.findLastIndex(line => line.time <= currentTime + lyricOffset);
+  const activeLyricText = allLyrics[lineIndex] || playingSong?.name || "云律 Music";
+  const nextText = allLyrics[lineIndex + 1] || "";
+  const modeButton = <button aria-pressed={dual} title="切换歌词行数" onClick={() => setDual(v => !v)}>{dual ? "切换单行" : "切换双行"}</button>;
   const activeSongInfo = {
     name: playingSong?.name || "云律Music",
     artist: playingSong?.artist || "点击列表歌曲开始播放",
@@ -137,20 +182,7 @@ export function Home() {
         setCurrentTime(audio.currentTime || 0);
         setDuration(audio.duration || 0);
       }
-      const playerEl = document.querySelector(".yl-drawer-host");
-      if (playerEl) {
-        const activeLine =
-          playerEl.querySelector("[class*='active'][class*='lyric'], [class*='lyric'] .active, .lrc-active, .active-lyric") ||
-          playerEl.querySelector("[class*='lyric'] p[style*='color'], [class*='lyric'] div[style*='scale']");
-        if (activeLine && activeLine.textContent?.trim()) {
-          setActiveLyricText(activeLine.textContent.trim());
-        }
-        const lines = Array.from(playerEl.querySelectorAll("[class*='lyric'] p, [class*='lyric'] li, [class*='lrc'] p"))
-          .map((el) => el.textContent?.trim() || "")
-          .filter(Boolean);
-        if (lines.length > 0) setAllLyrics(lines);
-      }
-    }, 400);
+    }, 200);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -343,9 +375,14 @@ export function Home() {
             </button>
             <button
               className={`yl-nav-item ${showFloatLyric ? "active-soft" : ""}`}
-              onClick={() => setShowFloatLyric((v) => !v)}
+              onClick={() => {
+                if (desk) { desk.close(); return; }
+                setShowFloatLyric(true);
+                if ("documentPictureInPicture" in window) void openDesk();
+                else if (showFloatLyric) setShowFloatLyric(false);
+              }
             >
-              <span>💬</span> 桌面弹幕歌词
+              <span>💬</span> {desk ? "返回网页歌词" : "桌面弹幕歌词"}
             </button>
             <button
               className={`yl-nav-item ${showRenewModal ? "active-soft" : ""}`}
@@ -673,7 +710,7 @@ export function Home() {
               <div className="yl-vinyl-lyrics-box">
                 <div className="yl-vinyl-current-line">{activeLyricText}</div>
                 {allLyrics.length > 0 ? (
-                  allLyrics.slice(0, 12).map((line, idx) => (
+                  allLyrics.slice(Math.max(0, lineIndex + 1), Math.max(0, lineIndex + 1) + 12).map((line, idx) => (
                     <p key={idx} className={line === activeLyricText ? "active" : ""}>
                       {line}
                     </p>
@@ -687,13 +724,25 @@ export function Home() {
         </div>
       )}
 
-      {showFloatLyric && (
+      {showFloatLyric && desk && createPortal(
+        <section style={{textAlign:"center",padding:"8px 12px",overflowWrap:"anywhere"}}>
+          <style>{'button{background:#303443;color:white;border:none;border-radius:6px;padding:4px 10px;margin:0 3px;cursor:pointer}button:hover{background:#c9344a}'}</style>
+          {modeButton}
+          <button onClick={() => setLyricFontSize(v => Math.max(16,v-2))}>A-</button>
+          <button onClick={() => setLyricFontSize(v => Math.min(52,v+2))}>A+</button>
+          <button onClick={() => desk.close()}>回到网页</button>
+          <div style={{fontWeight:700,fontSize:"min("+lyricFontSize+"px, 17vh)",color:"#ff7382",marginTop:8}}>{activeLyricText}</div>
+          {dual && <div style={{fontSize:"min("+lyricFontSize * 0.8+"px, 14vh)",marginTop:4}}>{nextText}</div>}
+        </section>, desk.document.body)}
+      {showFloatLyric && !desk && (
         <div
           className={`yl-float-lyric ${lyricLocked ? "locked" : ""} ${lyricBgOn ? "with-bg" : ""}`}
-          style={{ transform: `translate(calc(-50% + ${lyricPos.x}px), ${lyricPos.y}px)` }}
+          style={{ minWidth:0, width:"max-content", maxWidth:"96vw", boxSizing:"border-box", bottom:"max(110px, 15vh)", transform: `translate(calc(-50% + ${lyricPos.x}px), ${lyricPos.y}px)` }}
           onMouseDown={startDragLyric}
         >
-          <div className="yl-float-toolbar">
+          <div className="yl-float-toolbar" style={{flexWrap:"wrap"}}>
+            {modeButton}
+            <button onClick={openDesk}>桌面置顶</button>
             <button onClick={() => setLyricOffset((v) => +(v - 0.5).toFixed(1))}>-0.5s</button>
             <button onClick={() => setLyricOffset((v) => +(v + 0.5).toFixed(1))}>+0.5s</button>
             <span className="yl-float-meta">{lyricOffset > 0 ? `+${lyricOffset}` : lyricOffset}s</span>
@@ -705,6 +754,7 @@ export function Home() {
           </div>
           <div className="yl-float-text" style={{ fontSize: `${lyricFontSize}px` }}>
             {activeLyricText}
+            {dual && <div style={{fontSize:"0.8em",minHeight:"1.5em",marginTop:4,color:lyricBgOn ? "#fff" : "#334155",textShadow:lyricBgOn ? "none" : "0 0 5px white, 0 0 3px white"}}>{nextText}</div>}
           </div>
         </div>
       )}
