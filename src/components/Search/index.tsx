@@ -1,56 +1,31 @@
-import { searchMusic } from "@/apis/music";
-import { useQuery } from "@tanstack/react-query";
-import type { Song } from "amplitudejs";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
 type SearchMusicProps = {
-  onSearchComplete: (musics: Song[]) => void;
-  onSearchStart: () => void;
-  keyword: string;
+  onSearch: (keyword: string) => void;
 };
 
-export function SearchMusic(props: SearchMusicProps) {
-  const { keyword, onSearchComplete, onSearchStart } = props;
+export function SearchMusic({ onSearch }: SearchMusicProps) {
   const [searchWord, setSearchWord] = useState("");
 
-  useQuery({
-    queryKey: ["searchMusic", keyword],
-    queryFn: async () => {
-      onSearchStart?.();
-      const { data } = await searchMusic({ word: keyword, limit: 50 });
-      const { songs } = data ?? {};
-      onSearchComplete?.(songs as Song[]);
-      return songs as Song[];
-    },
-    enabled: !!keyword,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always",
-  });
-
-  const handleSearch = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if(!searchWord){
-      return
-    }
-    onSearchStart?.();
-    const { data } = await searchMusic({ word: searchWord, limit: 50 });
-    const { songs } = data ?? {};
-    onSearchComplete?.(songs as Song[]);
+    const keyword = searchWord.trim();
+    if (keyword) onSearch(keyword);
   };
+
   return (
     <form className="search-container flex items-center flex-1" onSubmit={handleSearch}>
       <input
-          type="text"
-          className="search-input flex-1"
-          placeholder="搜索音乐、歌手、专辑..."
-          value={searchWord}
-          onChange={(e) => setSearchWord(e.target.value)}
-        />
-        <button className="search-btn flex shrink-0" type="submit">
-          <Search size={16} />
-        </button>
+        type="text"
+        className="search-input flex-1"
+        placeholder="搜索音乐、歌手、专辑..."
+        value={searchWord}
+        onChange={(e) => setSearchWord(e.target.value)}
+      />
+      <button className="search-btn flex shrink-0" type="submit" aria-label="搜索">
+        <Search size={16} />
+      </button>
     </form>
   );
 }
