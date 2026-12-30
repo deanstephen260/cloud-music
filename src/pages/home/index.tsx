@@ -50,7 +50,8 @@ function getAudioEl(): HTMLAudioElement | null {
 }
 
 export function Home() {
-  const [categoryName, setCategoryName] = useState<string>("");
+  const requestId = useRef(0);
+  const [searchError, setSearchError] = useState(false);
   const [musicList, setMusicList] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeNav, setActiveNav] = useState<"discover" | "category" | "list">("discover");
@@ -179,29 +180,33 @@ export function Home() {
     dragRef.current = { dragging: true, startX: e.clientX, startY: e.clientY, origX: lyricPos.x, origY: lyricPos.y };
   };
 
-  const handleSearchPage = async (keyword: string) => {
+  const handleSearchPage = async (keyword: string, tab = searchTab) => {
     const query = keyword.trim();
     if (!query) return;
     setSearchKeyword(query);
-    setSearchTab("songs");
+    const id = ++requestId.current;
+    setSearchTab(tab);
+    setSearchError(false);
+    setSearchResults([]);
     setShowSearchPage(true);
     setSearchPageLoading(true);
     try {
       const response = await searchMusic({ word: query, limit: 50 });
-      setSearchResults(response.data?.songs ?? []);
+      if (id === requestId.current) setSearchResults(response.data?.songs ?? []);
     } catch {
-      setSearchResults([]);
+      if (id !== requestId.current) return;
+      setSearchError(true);
       toast.error({ description: "搜索失败，请稍后重试" });
     } finally {
-      setSearchPageLoading(false);
+      if (id === requestId.current) setSearchPageLoading(false);
     }
   };
 
   const handleSelectPoster = (keyword: string) => {
     if (!keyword) return;
-    setCategoryName(keyword);
-    const listEl = document.querySelector(".yl-list-wrap");
-    if (listEl) listEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    void handleSearchPage(keyword, "songs");
+
+
   };
 
   const handleSubmitRenew = async () => {
@@ -373,7 +378,9 @@ export function Home() {
 
         <main className="yl-center-stage">
           <header className="yl-topbar">
-            <div className="yl-search-wrap">
+            <div className="yl-search-wrap" onFocusCapture={() => setShowSearchPage(true)}
+              onClick={() => setShowSearchPage(true)}
+              onKeyDown={e => { if (e.key === "Escape") { setShowSearchPage(false); (e.target as HTMLElement).blur(); } }}>
               <SearchMusic onSearch={handleSearchPage} />
             </div>
             <div className="yl-topbar-right">
@@ -390,29 +397,34 @@ export function Home() {
             </div>
           </header>
 
-          <div className="yl-scroll-content">
+          <div className="yl-scroll-content" key={showSearchPage ? JSON.stringify([searchTab, searchKeyword]) : activeNav}>
             {showSearchPage ? (
               <section className="yl-search-page">
                 <div className="yl-search-page-heading">
                   <button className="yl-search-back" onClick={() => setShowSearchPage(false)}>‹ 返回</button>
-                  <div><h2>搜索结果</h2><p>“{searchKeyword}” 的搜索结果</p></div>
+                  <div><h2>{searchTab === "songs" ? "搜索歌曲" : "搜索歌手"}</h2>
+                    {searchKeyword && <p>“{searchKeyword}” 的搜索结果</p>}</div>
                 </div>
                 <div className="yl-search-tabs">
                   <button className={searchTab === "songs" ? "active" : ""} onClick={() => setSearchTab("songs")}>歌曲</button>
                   <button className={searchTab === "artists" ? "active" : ""} onClick={() => setSearchTab("artists")}>歌手</button>
                 </div>
-                {searchPageLoading ? <div className="yl-search-empty">正在搜索…</div> : searchTab === "songs" ? (
-                  <div className="yl-search-results">
+                {!searchKeyword ? <div className="yl-search-empty">在上方输入{searchTab === "songs" ? "歌曲名" : "歌手名"}，按回车或点击放大镜搜索</div>
+                : searchPageLoading ? <div className="yl-search-empty">正在搜索…</div>
+                : searchError ? <button onClick={() => handleSearchPage(searchKeyword)}>搜索失败，点击重试</button>
+                : searchTab === "songs" && !searchResults.length ? <div className="yl-search-empty">没有找到相关歌曲</div>
+                : searchTab === "songs" ? (
+                  <div className="yl-search-results" style={{height: "max(320px, 55dvh)"}}>
                     <MusicList musicList={searchResults} loading={false}
                       onPlayMusic={(music) => playSong(music)}
                       onAddAllToPlaylist={(list) => toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })} />
                   </div>
                 ) : (
                   <div className="yl-search-artist-grid">
-                    {Array.from(new Set(searchResults.flatMap((song) =>
+                    {Array.from(new Set<string>(searchResults.flatMap((song) =>
                       String(song.artist || "").split(/[,，、/]/).map((name) => name.trim()).filter(Boolean)
                     ))).map((artist) => (
-                      <button className="yl-search-artist-card" key={artist} onClick={() => handleSearchPage(artist)}>
+                      <button className="yl-search-artist-card" key={artist} onClick={() => handleSearchPage(artist, "songs")}>
                         <span className="yl-search-artist-avatar">{artist.slice(0, 1)}</span><span>{artist}</span><small>查看歌手歌曲 ›</small>
                       </button>
                     ))}
@@ -424,17 +436,18 @@ export function Home() {
               <section className="yl-library-page">
                 <div className="yl-library-heading"><h2>{activeNav === "list" ? "歌曲列表" : "排行榜 & 歌手"}</h2><p>在这里浏览、搜索并管理歌曲</p></div>
                 <section className={`yl-category-wrap ${activeNav === "category" ? "expanded" : ""}`}>
-                  <Category onSelectCategory={setCategoryName}
+                  <Category onSelectCategory={handleSelectPoster}
                     onSearchComplete={(list) => { setLoading(false); setMusicList(list); }}
                     onSearchStart={() => setLoading(true)} />
                 </section>
-                <section className="yl-list-wrap">
+                <section className="yl-list-wrap" style={{height: "max(360px, 55dvh)"}}>
                   <MusicList musicList={musicList} loading={loading}
                     onPlayMusic={(music) => playSong(music)}
                     onAddAllToPlaylist={(list) => toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })} />
                 </section>
               </section>
             ) : (
+            <>
             <div className="yl-top-tabs">
               {TOP_TABS.map((t) => (
                 <button
@@ -442,7 +455,8 @@ export function Home() {
                   className={`yl-top-tab ${activeTopTab === t.label ? "active" : ""}`}
                   onClick={() => {
                     setActiveTopTab(t.label);
-                    if (t.keyword) handleSelectPoster(t.keyword);
+                    if (t.label === "歌手") { setSearchTab("artists"); setShowSearchPage(true); }
+                    else if (t.keyword) handleSelectPoster(t.keyword);
                   }}
                 >
                   {t.label}
@@ -512,7 +526,10 @@ export function Home() {
 
 
 
-            )}        </main>
+            </>
+            )}
+          </div>
+        </main>
 
         <aside className={`yl-right-drawer ${showPlaylistDrawer ? "open" : ""}`}>
           <div className="yl-drawer-head">
