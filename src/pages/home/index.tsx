@@ -9,6 +9,7 @@ import { usePlayerStore } from "@/stores/usePlayerStore";
 import { amplitudeAdapter } from "@/utils/AmplitudeAdapter";
 import { toast } from "@/utils/toast";
 import { useShallow } from "zustand/react/shallow";
+import { searchMusic } from "@/apis/music";
 import "./style.less";
 
 const amp = Amplitude as any;
@@ -58,7 +59,11 @@ export function Home() {
 
   const [bannerIdx, setBannerIdx] = useState(0);
   const [bannerPaused, setBannerPaused] = useState(false);
-  const [latestSongs, setLatestSongs] = useState<{ id: string; name: string; artist: string; cover: string }[]>([]);
+  const [showSearchPage, setShowSearchPage] = useState(false);
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchTab, setSearchTab] = useState<"songs" | "artists">("songs");
+  const [searchResults, setSearchResults] = useState<Song[]>([]);
+  const [searchPageLoading, setSearchPageLoading] = useState(false);
 
   const [showVinyl, setShowVinyl] = useState(false);
   const [showFloatLyric, setShowFloatLyric] = useState(false);
@@ -117,15 +122,6 @@ export function Home() {
   };
 
   useEffect(() => {
-    fetch("/api/public/latest")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.ok && Array.isArray(d.songs)) setLatestSongs(d.songs.slice(0, 20));
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
     if (bannerPaused) return;
     const t = window.setInterval(() => {
       setBannerIdx((i) => (i + 1) % HERO_BANNERS.length);
@@ -181,6 +177,24 @@ export function Home() {
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.right - e.clientX < 22 && rect.bottom - e.clientY < 22) return;
     dragRef.current = { dragging: true, startX: e.clientX, startY: e.clientY, origX: lyricPos.x, origY: lyricPos.y };
+  };
+
+  const handleSearchPage = async (keyword: string) => {
+    const query = keyword.trim();
+    if (!query) return;
+    setSearchKeyword(query);
+    setSearchTab("songs");
+    setShowSearchPage(true);
+    setSearchPageLoading(true);
+    try {
+      const response = await searchMusic({ word: query, limit: 50 });
+      setSearchResults(response.data?.songs ?? []);
+    } catch {
+      setSearchResults([]);
+      toast.error({ description: "搜索失败，请稍后重试" });
+    } finally {
+      setSearchPageLoading(false);
+    }
   };
 
   const handleSelectPoster = (keyword: string) => {
@@ -280,7 +294,7 @@ export function Home() {
     <div className="yl-app-shell">
       <div className="yl-main-body">
         <aside className="yl-sidebar">
-          <div className="yl-brand" onClick={() => setActiveNav("discover")}>
+          <div className="yl-brand" onClick={() => { setActiveNav("discover"); setShowSearchPage(false); }}>
             <div className="yl-brand-icon">♫</div>
             <span>云律Music</span>
           </div>
@@ -288,13 +302,13 @@ export function Home() {
           <nav className="yl-nav-group">
             <button
               className={`yl-nav-item ${activeNav === "discover" ? "active" : ""}`}
-              onClick={() => setActiveNav("discover")}
+              onClick={() => { setActiveNav("discover"); setShowSearchPage(false); }}
             >
               <span>🎵</span> 精选推荐
             </button>
             <button
               className={`yl-nav-item ${activeNav === "category" ? "active" : ""}`}
-              onClick={() => setActiveNav("category")}
+              onClick={() => { setActiveNav("category"); setShowSearchPage(false); }}
             >
               <span>📊</span> 排行榜 &amp; 歌手
             </button>
@@ -309,7 +323,7 @@ export function Home() {
             </button>
             <button
   className={`yl-nav-item ${activeNav === "list" ? "active" : ""}`}
-  onClick={() => setActiveNav("list")}
+  onClick={() => { setActiveNav("list"); setShowSearchPage(false); }}
 >
   <span>🎵</span> 歌曲列表
 </button>
@@ -360,14 +374,7 @@ export function Home() {
         <main className="yl-center-stage">
           <header className="yl-topbar">
             <div className="yl-search-wrap">
-              <SearchMusic
-                keyword={categoryName}
-                onSearchComplete={(list) => {
-                  setLoading(false);
-                  setMusicList(list);
-                }}
-                onSearchStart={() => setLoading(true)}
-              />
+              <SearchMusic onSearch={handleSearchPage} />
             </div>
             <div className="yl-topbar-right">
               <button
@@ -384,6 +391,50 @@ export function Home() {
           </header>
 
           <div className="yl-scroll-content">
+            {showSearchPage ? (
+              <section className="yl-search-page">
+                <div className="yl-search-page-heading">
+                  <button className="yl-search-back" onClick={() => setShowSearchPage(false)}>‹ 返回</button>
+                  <div><h2>搜索结果</h2><p>“{searchKeyword}” 的搜索结果</p></div>
+                </div>
+                <div className="yl-search-tabs">
+                  <button className={searchTab === "songs" ? "active" : ""} onClick={() => setSearchTab("songs")}>歌曲</button>
+                  <button className={searchTab === "artists" ? "active" : ""} onClick={() => setSearchTab("artists")}>歌手</button>
+                </div>
+                {searchPageLoading ? <div className="yl-search-empty">正在搜索…</div> : searchTab === "songs" ? (
+                  <div className="yl-search-results">
+                    <MusicList musicList={searchResults} loading={false}
+                      onPlayMusic={(music) => playSong(music)}
+                      onAddAllToPlaylist={(list) => toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })} />
+                  </div>
+                ) : (
+                  <div className="yl-search-artist-grid">
+                    {Array.from(new Set(searchResults.flatMap((song) =>
+                      String(song.artist || "").split(/[,，、/]/).map((name) => name.trim()).filter(Boolean)
+                    ))).map((artist) => (
+                      <button className="yl-search-artist-card" key={artist} onClick={() => handleSearchPage(artist)}>
+                        <span className="yl-search-artist-avatar">{artist.slice(0, 1)}</span><span>{artist}</span><small>查看歌手歌曲 ›</small>
+                      </button>
+                    ))}
+                    {searchResults.length === 0 && <div className="yl-search-empty">没有找到相关歌手</div>}
+                  </div>
+                )}
+              </section>
+            ) : activeNav === "list" || activeNav === "category" ? (
+              <section className="yl-library-page">
+                <div className="yl-library-heading"><h2>{activeNav === "list" ? "歌曲列表" : "排行榜 & 歌手"}</h2><p>在这里浏览、搜索并管理歌曲</p></div>
+                <section className={`yl-category-wrap ${activeNav === "category" ? "expanded" : ""}`}>
+                  <Category onSelectCategory={setCategoryName}
+                    onSearchComplete={(list) => { setLoading(false); setMusicList(list); }}
+                    onSearchStart={() => setLoading(true)} />
+                </section>
+                <section className="yl-list-wrap">
+                  <MusicList musicList={musicList} loading={loading}
+                    onPlayMusic={(music) => playSong(music)}
+                    onAddAllToPlaylist={(list) => toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })} />
+                </section>
+              </section>
+            ) : (
             <div className="yl-top-tabs">
               {TOP_TABS.map((t) => (
                 <button
@@ -459,60 +510,9 @@ export function Home() {
               </div>
             </section>
 
-            {latestSongs.length > 0 && (
-              <section className="yl-section">
-                <div className="yl-section-head">
-                  <h3 className="yl-section-title">最新音乐 &gt;</h3>
-                  <span className="yl-section-sub">精选 20 首 · 每周自动更新</span>
-                </div>
-                <div className="yl-latest-grid">
-                  {latestSongs.map((song) => (
-                    <div
-                      key={song.id}
-                      className="yl-latest-card"
-                      onClick={() => handleSelectPoster(`${song.name} ${song.artist}`)}
-                    >
-                      <div className="yl-latest-cover">
-                        {song.cover ? <img src={song.cover} alt={song.name} loading="lazy" /> : <span>🎵</span>}
-                        <span className="yl-latest-play">▶</span>
-                      </div>
-                      <div className="yl-latest-info">
-                        <div className="yl-latest-name">{song.name}</div>
-                        <div className="yl-latest-meta">
-                          <span className="yl-badge-hq">超清母带</span>
-                          <span className="yl-badge-orig">原唱</span>
-                          <span className="yl-latest-artist">{song.artist}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
 
-            <section className={`yl-category-wrap ${activeNav === "category" ? "expanded" : ""}`}>
-              <Category
-                onSelectCategory={setCategoryName}
-                onSearchComplete={(list) => {
-                  setLoading(false);
-                  setMusicList(list);
-                }}
-                onSearchStart={() => setLoading(true)}
-              />
-            </section>
 
-            <section className="yl-list-wrap">
-              <MusicList
-                musicList={musicList}
-                loading={loading}
-                onPlayMusic={(music) => playSong(music)}
-                onAddAllToPlaylist={(list) =>
-                  toast.success({ description: `${addSongs(list)}首歌曲已添加到播放列表` })
-                }
-              />
-            </section>
-          </div>
-        </main>
+            )}        </main>
 
         <aside className={`yl-right-drawer ${showPlaylistDrawer ? "open" : ""}`}>
           <div className="yl-drawer-head">
