@@ -380,7 +380,7 @@ export function Home() {
                 setShowFloatLyric(true);
                 if ("documentPictureInPicture" in window) void openDesk();
                 else if (showFloatLyric) setShowFloatLyric(false);
-              }
+              }}
             >
               <span>💬</span> {desk ? "返回网页歌词" : "桌面弹幕歌词"}
             </button>
