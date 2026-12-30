@@ -833,7 +833,11 @@
 .yl-volume-wrap {
   position: relative;
 
-  &:hover .yl-volume-popup {
+  &:hover .yl-volume-popup,
+  &:has(.yl-volume-slider:active) .yl-volume-popup,
+  &:has(:focus-visible) .yl-volume-popup {
+    visibility: visible;
+    transition-delay: 0s;
     opacity: 1;
     pointer-events: auto;
     transform: translate(-50%, 0);
@@ -842,7 +846,8 @@
 
 .yl-volume-popup {
   position: absolute;
-  bottom: 36px;
+  bottom: calc(100% + 6px);
+  z-index: 2;
   left: 50%;
   transform: translate(-50%, 6px);
   background: #ffffff;
@@ -854,12 +859,24 @@
   align-items: center;
   gap: 8px;
   opacity: 0;
-  pointer-events: none;
-  transition: all 0.2s ease;
+  visibility: hidden;
+  transition: opacity 120ms ease 350ms, transform 120ms ease 350ms, visibility 0s 470ms;
+
+  // Keep the gap interactive while moving diagonally from the speaker.
+  &::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 9px;
+  }
 }
 
 .yl-volume-slider {
   width: 90px;
+  height: 24px;
+  cursor: pointer;
   accent-color: #fc3d49;
 }
 
